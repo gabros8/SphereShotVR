@@ -1,0 +1,12 @@
+<linker>
+  <assembly fullname="MoreMountains.Tools" ignoreIfMissing="1">
+    <type fullname="MoreMountains.Feedbacks.MMF_Player" preserve="all" />
+    <type fullname="MoreMountains.Feedbacks.MMFeedbacks" preserve="all" />
+    <type fullname="MoreMountains.Feedbacks.MMF_Feedback" preserve="all" />
+    <type fullname="MoreMountains.Feedbacks.MMF_AudioSource" preserve="all" />
+    <type fullname="MoreMountains.Feedbacks.MMF_Particles" preserve="all" />
+    <type fullname="MoreMountains.Feedbacks.MMF_Scale" preserve="all" />
+
+    <type fullname="MoreMountains.Tools.MMTweenType" preserve="all" />
+  </assembly>
+</linker>
