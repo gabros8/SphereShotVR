@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1580" viewBox="0 0 1080 1580">
+<rect width="1080" height="1580" rx="28" fill="#142630"/>
+<style>.title{font:700 42px sans-serif;fill:#f9f7ee}.subtitle{font:500 22px sans-serif;fill:#bdcbd0}.lab{font:700 25px sans-serif;fill:#edf4f0}.small{font:500 20px sans-serif;fill:#edf4f0}.num{font:700 28px sans-serif;fill:#14302b}.haz{fill:#f1b39f}.checkpoint{fill:#e5c985}.route{fill:none;stroke:#97cbbf;stroke-width:13;stroke-linecap:round;stroke-linejoin:round}.risk{fill:none;stroke:#f2a67c;stroke-width:9;stroke-dasharray:18 15;stroke-linecap:round;stroke-linejoin:round}</style>
+<text x="75" y="78" class="title">Mini Golf · Circuito de juguetes</text>
+<text x="75" y="116" class="subtitle">Plano conceptual: seis tramos, tres checkpoints, dos atajos</text>
+<g class="route">
+<path d="M540 180 V295 L380 365 L540 445 V545"/>
+<path d="M540 545 C440 605 300 615 310 740 C330 822 510 810 540 850"/>
+<path d="M540 850 V1050 L440 1115 L540 1180 V1320"/>
+<path d="M540 1320 C410 1360 400 1420 540 1440"/>
+</g>
+<g class="risk"><path d="M540 545 L790 690 L540 850"/><path d="M540 1180 L785 1255 L540 1320"/></g>
+<g fill="#244d4f" stroke="#68ac9d" stroke-width="4">
+<rect x="415" y="152" width="250" height="70" rx="20"/>
+<rect x="170" y="280" width="250" height="70" rx="20"/>
+<rect x="615" y="370" width="270" height="70" rx="20"/>
+<rect x="395" y="510" width="290" height="70" rx="20"/>
+<rect x="110" y="695" width="310" height="75" rx="20"/>
+<rect x="667" y="648" width="298" height="90" rx="20" stroke="#edb08f"/>
+<rect x="392" y="822" width="298" height="70" rx="20"/>
+<rect x="125" y="933" width="330" height="75" rx="20"/>
+<rect x="615" y="1024" width="290" height="70" rx="20"/>
+<rect x="100" y="1166" width="300" height="95" rx="20"/>
+<rect x="708" y="1220" width="290" height="80" rx="20" stroke="#edb08f"/>
+<rect x="394" y="1285" width="294" height="70" rx="20"/>
+<rect x="390" y="1413" width="300" height="85" rx="20"/>
+</g>
+<g class="lab" text-anchor="middle">
+<text x="540" y="197">INICIO</text>
+<text x="295" y="325">1 · Curvas</text>
+<text x="750" y="415">2 · Rampa</text>
+<text x="540" y="556" class="checkpoint">CP1</text>
+<text x="265" y="727">3A · Rodeo seguro</text>
+<text x="815" y="686">3B · Puente</text><text x="815" y="713">atajo 1</text>
+<text x="540" y="866" class="checkpoint">CP2</text>
+<text x="290" y="977">4 · Zig-zag + hueco</text>
+<text x="760" y="1068">5 · Descenso</text>
+<text x="250" y="1201">Ruta segura</text><text x="250" y="1233">de regreso</text>
+<text x="853" y="1253">Atajo 2</text><text x="853" y="1278">diagonal</text>
+<text x="540" y="1328" class="checkpoint">CP3</text>
+<text x="540" y="1463">6 · HOYO</text>
+</g>
+<g><rect x="750" y="820" width="210" height="68" rx="17" fill="#703f3b"/><text x="855" y="846" class="small" text-anchor="middle">PELIGRO</text><text x="855" y="875" class="small" text-anchor="middle">huecos al vacío</text><rect x="750" y="910" width="210" height="68" rx="17" fill="#2f665d"/><text x="855" y="937" class="small" text-anchor="middle">RUTA SEGURA</text><text x="855" y="962" class="small" text-anchor="middle">más larga</text></g>
+</svg>

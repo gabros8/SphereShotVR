@@ -26,6 +26,9 @@ namespace SphereShotVR
         private Vector3 followRootOffset;
         private SphereCollider ballCollider;
         private float? desktopAimYaw;
+        private GolfAdvancedCourse advancedCourse;
+        internal void UseAdvancedCourse(GolfAdvancedCourse course) => advancedCourse = course;
+        internal void SetCourseAimHeading(float yaw) => ballAimAnchor.rotation = Quaternion.Euler(0f, yaw, 0f);
 
         private float AimYaw => desktopAimYaw ?? ballAimAnchor.eulerAngles.y;
 
@@ -118,15 +121,36 @@ namespace SphereShotVR
             viewRoot.position += eyePosition - viewCamera.transform.position;
         }
 
-        public void ShowPlanning() => Begin(planningAnchor.position, planningAnchor.eulerAngles.y, 72f, false);
+        internal void ScaleTableOverview(Vector3 origin, Vector3 scale)
+        {
+            planningAnchor.position = origin + Vector3.Scale(planningAnchor.position - origin, scale);
+            spectatorAnchor.position = origin + Vector3.Scale(spectatorAnchor.position - origin, scale);
+        }
+
+        public void ShowPlanning() => ShowPlanning(ball.position, null);
+
+        internal void ShowPlanning(Vector3 focus, System.Action placement)
+        {
+            Transform anchor = advancedCourse?.SectionAt(focus)?.PlanningAnchor ?? planningAnchor;
+            Begin(anchor.position, anchor.eulerAngles.y, 72f, false, placement: placement);
+        }
+
         public void ShowAiming() => Begin(Vector3.zero, AimYaw, 8f, false, true);
-        public void ShowVictory() => Begin(spectatorAnchor.position, spectatorAnchor.eulerAngles.y, 30f, false);
+
+        public void ShowVictory()
+        {
+            Transform anchor = advancedCourse?.SectionAt(ball.position)?.SpectatorAnchor;
+            if (anchor != null)
+                Begin(anchor.position, anchor.eulerAngles.y, 65f, false);
+            else
+                Begin(spectatorAnchor.position, spectatorAnchor.eulerAngles.y, 30f, false);
+        }
 
         public void ShowMotion()
         {
             if (spectatorMode == SpectatorMode.BallFollow)
                 Begin(Vector3.zero, AimYaw, 8f, true, true);
-            else if (usePlanningForSpectator)
+            else if (usePlanningForSpectator && advancedCourse == null)
                 ShowPlanning();
             else
                 ShowVictory();
@@ -157,19 +181,22 @@ namespace SphereShotVR
             viewRoot.position = ball.position + followRootOffset;
         }
 
-        private void Begin(Vector3 eyePosition, float yaw, float desktopPitch, bool follow, bool ballView = false)
+        private void Begin(Vector3 eyePosition, float yaw, float desktopPitch, bool follow, bool ballView = false,
+            System.Action placement = null)
         {
             CancelTransition();
-            transition = StartCoroutine(ChangeView(eyePosition, yaw, desktopPitch, follow, ballView));
+            transition = StartCoroutine(ChangeView(eyePosition, yaw, desktopPitch, follow, ballView, placement));
         }
 
-        private IEnumerator ChangeView(Vector3 eyePosition, float yaw, float desktopPitch, bool follow, bool ballView)
+        private IEnumerator ChangeView(Vector3 eyePosition, float yaw, float desktopPitch, bool follow, bool ballView,
+            System.Action placement)
         {
             try
             {
                 yield return FadeTo(1f);
                 yield return null;
 
+                placement?.Invoke();
                 viewRoot.rotation = Quaternion.AngleAxis(yaw, Vector3.up);
                 if (!trackedHead)
                     viewCamera.transform.localRotation = Quaternion.AngleAxis(desktopPitch, Vector3.right);

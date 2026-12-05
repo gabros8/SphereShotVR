@@ -8,7 +8,7 @@ using UnityEngine.XR.Interaction.Toolkit.UI;
 
 namespace SphereShotVR
 {
-    internal enum SpatialPanelLayout { Menu, Planning, Aim, Motion, Pause, Settings, Result }
+    internal enum SpatialPanelLayout { Menu, Planning, Aim, Motion, Pause, Settings, Result, Decision }
 
     [RequireComponent(typeof(Canvas))]
     public sealed class SpatialPanel : MonoBehaviour
@@ -102,7 +102,7 @@ namespace SphereShotVR
             title.gameObject.SetActive(!string.IsNullOrEmpty(heading));
             SetDetails(description);
             title.fontSize = layout == SpatialPanelLayout.Menu ? 64f : layout == SpatialPanelLayout.Aim ? 38f : 46f;
-            details.fontSize = layout == SpatialPanelLayout.Result ? 36f : 30f;
+            details.fontSize = layout is SpatialPanelLayout.Result or SpatialPanelLayout.Decision ? 36f : 30f;
             details.fontStyle = layout == SpatialPanelLayout.Planning ? FontStyles.Bold : FontStyles.Normal;
             background.color = layout == SpatialPanelLayout.Menu ? SpatialUiArt.Deep : panelColor;
             powerPulseUntil = 0f;
@@ -242,6 +242,10 @@ namespace SphereShotVR
                     ArrangeActions(2, 320, 90, width, 50, 1);
                     ArrangeActions(1, 422, 90, width, 50, 3);
                     break;
+                case SpatialPanelLayout.Decision:
+                    ArrangeActions(2, 430, 90, width, 50);
+                    ArrangeActions(2, 528, 90, width, 50, 2);
+                    break;
                 case SpatialPanelLayout.Result:
                     ArrangeActions(count, 505, 90, width, 50);
                     break;
@@ -256,7 +260,7 @@ namespace SphereShotVR
             float inset = compact ? 28f : 56f;
             float titleHeight = layout == SpatialPanelLayout.Menu ? 92f : 63f;
             float top = compact ? 24f : 42f;
-            float bodyHeight = layout == SpatialPanelLayout.Aim ? 185f : layout == SpatialPanelLayout.Result ? 300f : 98f;
+            float bodyHeight = layout == SpatialPanelLayout.Aim ? 185f : layout is SpatialPanelLayout.Result or SpatialPanelLayout.Decision ? 300f : 98f;
             SpatialUiArt.Rect(title.rectTransform, inset, top, width - inset * 2f, titleHeight);
             SpatialUiArt.Rect(details.rectTransform, inset, top + titleHeight + 8, width - inset * 2f, bodyHeight);
             divider.gameObject.SetActive(layout != SpatialPanelLayout.Motion);

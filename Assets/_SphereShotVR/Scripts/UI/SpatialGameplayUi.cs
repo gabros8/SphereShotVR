@@ -5,7 +5,7 @@ namespace SphereShotVR
 {
     internal sealed class SpatialGameplayUi : MonoBehaviour
     {
-        private enum Screen { Hidden, Planning, Aim, Motion, Pause, Settings, Result }
+        private enum Screen { Hidden, Planning, Aim, Motion, Pause, Settings, Decision, Result }
 
         private readonly InputAction pause = new InputAction("Pause", InputActionType.Button,
             "<XRController>{LeftHand}/primaryButton");
@@ -70,9 +70,17 @@ namespace SphereShotVR
         {
             bool togglePause = pause.WasPressedThisFrame();
 #if UNITY_EDITOR
-            togglePause |= Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+            Keyboard keyboard = Keyboard.current;
+            togglePause |= keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
+            if (keyboard != null && turns.State == TurnState.Decision && !turns.IsTransitioning)
+            {
+                if (keyboard.digit1Key.wasPressedThisFrame)
+                    ChooseBreak(false);
+                else if (keyboard.digit2Key.wasPressedThisFrame)
+                    ChooseBreak(true);
+            }
 #endif
-            if (togglePause && !turns.IsTransitioning && turns.State != TurnState.Victory)
+            if (togglePause && !turns.IsTransitioning && turns.State is not (TurnState.Victory or TurnState.Defeat or TurnState.Decision))
             {
                 if (modal == Screen.Hidden)
                     OpenPause();
@@ -94,7 +102,8 @@ namespace SphereShotVR
                 TurnState.Planning => Screen.Planning,
                 TurnState.Aiming => Screen.Aim,
                 TurnState.Moving or TurnState.Settling => Screen.Motion,
-                TurnState.Victory => Screen.Result,
+                TurnState.Victory or TurnState.Defeat => Screen.Result,
+                TurnState.Decision => Screen.Decision,
                 _ => Screen.Hidden
             };
 
@@ -104,6 +113,8 @@ namespace SphereShotVR
                 panel.SetDetails(PlanningText());
             if (next == Screen.Aim)
                 RefreshAim();
+            if (next == Screen.Decision)
+                panel.SetDetails(DecisionText((BilliardsRules)rules));
         }
 
         private void Show(Screen screen)
@@ -132,18 +143,44 @@ namespace SphereShotVR
                 case Screen.Settings:
                     SpatialUiSettings.Show(panel, turns.Views, OpenPause);
                     break;
+                case Screen.Decision:
+                    var billiards = (BilliardsRules)rules;
+                    panel.Show("Decisión de saque", DecisionText(billiards), SpatialPanelLayout.Decision,
+                        (billiards.NeedsBlackSpot ? "Reponer bola 8" : "Aceptar posición", () => ChooseBreak(false), "play"),
+                        ("Repetir saque", () => ChooseBreak(true), "restart"),
+                        ("Reiniciar partida", Restart, "restart"), ("Menú principal", ReturnToMenu, "back"));
+                    break;
                 case Screen.Result:
-                    panel.Show(rules is BilliardsRules ? "¡Desafío completado!" : "¡Hoyo completado!",
-                        Score() + "\n" + Objective(), SpatialPanelLayout.Result,
-                        ("Reintentar", Restart, "restart"), ("Menú principal", ReturnToMenu, "back"));
+                    bool won = turns.State == TurnState.Victory;
+                    string heading = !won ? "Derrota" : rules is BilliardsRules ? "¡Victoria!" : "¡Hoyo completado!";
+                    string result = won ? Objective() : $"{rules.LastEvent}\n{rules.Progress}";
+                    panel.Show(heading, Score() + "\n" + result, SpatialPanelLayout.Result,
+                        (rules is GolfRules ? "Reintentar" : "Nueva partida", Restart, "restart"), ("Menú principal", ReturnToMenu, "back"));
                     panel.PulseResult();
-                    GameFeedbackAdapter.ConfirmVictory(rules is GolfRules golf ? golf.GoalFeedbackPosition : null);
+                    if (won)
+                        GameFeedbackAdapter.ConfirmVictory(rules is GolfRules golf ? golf.GoalFeedbackPosition : null);
                     break;
             }
         }
 
-        private string PlanningText() =>
-            $"{Mathf.CeilToInt(turns.PlanningRemaining)} s · {(rules is BilliardsRules ? "Observa las bolas y las troneras" : "Busca el camino hacia el hoyo")}";
+        private string PlanningText()
+        {
+            int seconds = Mathf.CeilToInt(turns.PlanningRemaining);
+            if (rules is BilliardsRules billiards)
+                return $"{seconds} s · Estado: {billiards.PhaseLabel}\n{billiards.Progress}";
+            if (rules is GolfRules { IsAdvanced: true } golf)
+                return $"{seconds} s · {golf.CheckpointLabel}\n{golf.LastEvent}";
+            return $"{seconds} s · Busca el camino hacia el hoyo";
+        }
+
+        private string DecisionText(BilliardsRules billiards)
+        {
+            string text = billiards.NeedsBlackSpot
+                ? billiards.BreakScratch ? "Entraron la 8 y la blanca. Puedes reponer la 8 y la blanca detrás de la línea de cabecera."
+                    : "La 8 entró en el saque. Puedes reponerla y conservar las posiciones."
+                : "Saque ilegal: ninguna bola embocada y menos de cuatro bolas a banda. Puedes aceptar la posición.";
+            return $"{text}\n{billiards.Progress}\n{Score()}\n{billiards.LastEvent}";
+        }
 
         private void RecenterAimPanel()
         {
@@ -176,11 +213,21 @@ namespace SphereShotVR
         private string Score()
         {
             int shots = turns.Shooter.ShotCount;
+            if (rules is BilliardsRules billiards)
+                return $"Tiros: {shots} · Faltas: {rules.Penalties} · Tiempo: {billiards.TimeLabel}";
+            if (rules is GolfRules { IsAdvanced: true } golf)
+                return $"Golpes: {shots + golf.Penalties} · {golf.CheckpointLabel} · Penaliz.: {golf.Penalties}";
             return $"Tiros: {shots} · {rules.PenaltyLabel}: {rules.Penalties} · Golpes: {shots + rules.Penalties}";
         }
 
-        private string Objective() => rules is BilliardsRules ? rules.Progress :
-            turns.State == TurnState.Victory ? "Meta alcanzada" : "Objetivo: emboca la bola en el hoyo.";
+        private string Objective() => rules is BilliardsRules billiards
+            ? $"{billiards.Progress} · {billiards.PhaseLabel}" :
+            turns.State == TurnState.Victory ? "Meta alcanzada" :
+            rules is GolfRules { IsAdvanced: true }
+                ? $"Meta: emboca la bola · {(turns.Views.Mode == SpectatorMode.BallFollow ? "Seguir bola" : "Vista fija")}"
+                : "Objetivo: emboca la bola en el hoyo.";
+
+        private void ChooseBreak(bool rerack) => turns.ContinueAfterDecision(rerack);
 
         private void Skip()
         {

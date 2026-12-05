@@ -37,6 +37,13 @@ namespace SphereShotVR
             startRotation = body.rotation;
         }
 
+        internal void ConfigureSetupPose(Vector3 position, float impulseScale)
+        {
+            startPosition = position;
+            maxImpulse *= impulseScale;
+            RespawnAt(position);
+        }
+
         internal bool TryQueueShot(ShotCommand command)
         {
             if (!isActiveAndEnabled || resetQueued || HasPendingShot || IsMoving || command.Power <= 0f)

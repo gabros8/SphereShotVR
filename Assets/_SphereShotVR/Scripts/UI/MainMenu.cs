@@ -48,12 +48,12 @@ namespace SphereShotVR
 #if UNITY_EDITOR
             panel.Show("SPHERESHOT VR", "Dos juegos. Una perspectiva diferente.", SpatialPanelLayout.Menu,
                 ("Billar", () => Open(GameSceneNavigation.Billiards), "ball"),
-                ("Mini Golf", () => Open(GameSceneNavigation.Golf), "golf"), ("Ajustes", Settings, "settings"),
+                ("Mini Golf", () => Open(GameSceneNavigation.GolfDestination), "golf"), ("Ajustes", Settings, "settings"),
                 (InputLabel(), ToggleInput, "settings"), ("Salir", Quit, "back"));
 #else
             panel.Show("SPHERESHOT VR", "Dos juegos. Una perspectiva diferente.", SpatialPanelLayout.Menu,
                 ("Billar", () => Open(GameSceneNavigation.Billiards), "ball"),
-                ("Mini Golf", () => Open(GameSceneNavigation.Golf), "golf"), ("Ajustes", Settings, "settings"),
+                ("Mini Golf", () => Open(GameSceneNavigation.GolfDestination), "golf"), ("Ajustes", Settings, "settings"),
                 ("Salir", Quit, "back"));
 #endif
         }

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace SphereShotVR
 {
-    public enum TurnState { Planning, Aiming, ShotPreparing, Moving, Settling, Victory }
+    public enum TurnState { Planning, Aiming, ShotPreparing, Moving, Settling, Victory, Decision, Defeat }
 
     [RequireComponent(typeof(BallShooter))]
     public sealed class TurnCoordinator : MonoBehaviour
@@ -33,7 +33,7 @@ namespace SphereShotVR
         public float PlanningRemaining { get; private set; }
         public bool IsTransitioning => views != null && views.IsTransitioning;
         public bool CanSkipPlanning => !paused && State == TurnState.Planning && !IsTransitioning && !restarting;
-        public bool CanAim => !paused && State == TurnState.Aiming && !IsTransitioning && !restarting;
+        public bool CanAim => !paused && State == TurnState.Aiming && !IsTransitioning && !restarting && (rules == null || rules.ReadyForShot);
 
         private void Awake()
         {
@@ -118,8 +118,12 @@ namespace SphereShotVR
                 case TurnState.ShotPreparing when !IsTransitioning:
                     if (shooter.IsMoving)
                         State = TurnState.Moving;
-                    else if (preparedShot.Power > 0f && shooter.TryQueueShot(preparedShot))
+                    else if (preparedShot.Power > 0f && (rules == null || rules.ReadyForShot) &&
+                        shooter.TryQueueShot(preparedShot))
+                    {
+                        rules?.ShotStarted();
                         preparedShot = default;
+                    }
                     break;
                 case TurnState.Moving:
                 case TurnState.Settling:
@@ -160,7 +164,14 @@ namespace SphereShotVR
         {
             PlanningRemaining = planningSeconds;
             State = TurnState.Planning;
-            if (views != null)
+            if (rules != null && rules.TryTakePlanningPlacement(out Vector3 focus, out System.Action placement))
+            {
+                if (views != null)
+                    views.ShowPlanning(focus, placement);
+                else
+                    placement();
+            }
+            else if (views != null)
                 views.ShowPlanning();
         }
 
@@ -179,13 +190,31 @@ namespace SphereShotVR
                 return;
             }
 
-            if (victoryPending || rulesVictory)
+            TurnState next = victoryPending || rulesVictory ? TurnState.Victory
+                : rules != null ? rules.ResolvedState : TurnState.Planning;
+            if (next == TurnState.Planning)
             {
-                State = TurnState.Victory;
-                if (views != null)
+                BeginPlanning();
+                return;
+            }
+
+            State = next;
+            if (views != null)
+            {
+                if (next == TurnState.Decision)
+                    views.ShowPlanning();
+                else
                     views.ShowVictory();
             }
-            else
+        }
+
+        internal void ContinueAfterDecision(bool rerack)
+        {
+            if (State != TurnState.Decision || restarting || IsTransitioning || rules == null)
+                return;
+
+            BlockShotForUiFrame();
+            if (rules.TryContinue(rerack))
                 BeginPlanning();
         }
 

@@ -15,30 +15,40 @@ namespace SphereShotVR
 
         internal Vector3 Position => transform.TransformPoint(center);
 
-        internal static GolfCup Install(BoxCollider anchor)
+        internal static GolfCup Install(BoxCollider anchor, BoxCollider surfaceOverride = null,
+            MeshRenderer surfaceArt = null, MeshRenderer markerArt = null, Transform artRoot = null)
         {
             if (anchor == null)
                 return null;
 
-            Transform track = null;
-            foreach (GameObject root in anchor.gameObject.scene.GetRootGameObjects())
+            BoxCollider original = surfaceOverride;
+            MeshRenderer renderer = surfaceArt;
+            MeshRenderer marker = markerArt;
+            Transform track = original != null ? original.transform.parent : null;
+            if (original == null)
             {
-                if (root.name == "Pista")
+                foreach (GameObject root in anchor.gameObject.scene.GetRootGameObjects())
+                    if (root.name == "Pista")
+                    {
+                        track = root.transform;
+                        break;
+                    }
+
+                Transform oldSurface = track != null ? track.Find("Plataforma alta") : null;
+                if (oldSurface != null)
                 {
-                    track = root.transform;
-                    break;
+                    original = oldSurface.GetComponent<BoxCollider>();
+                    renderer = oldSurface.GetComponent<MeshRenderer>();
+                    marker = track.Find("Marca de meta")?.GetComponent<MeshRenderer>();
                 }
             }
-
-            Transform platform = track != null ? track.Find("Plataforma alta") : null;
-            Transform marker = track != null ? track.Find("Marca de meta") : null;
-            if (platform == null || !platform.TryGetComponent(out BoxCollider original) ||
-                !platform.TryGetComponent(out MeshRenderer renderer))
+            if (original == null || renderer == null)
             {
                 Debug.LogError("Golf necesita la plataforma alta para formar el hoyo.", anchor);
                 return null;
             }
 
+            Transform platform = original.transform;
             Vector3 scale = original.transform.lossyScale;
             Vector3 size = Vector3.Scale(original.size, new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z)));
             Vector3 surface = original.transform.TransformPoint(original.center) + platform.up * (size.y * 0.5f);
@@ -52,8 +62,7 @@ namespace SphereShotVR
                 return null;
             }
 
-            var replacement = new GameObject("Plataforma con hoyo", typeof(MeshFilter), typeof(MeshRenderer),
-                typeof(MeshCollider), typeof(GolfCup));
+            var replacement = new GameObject("Plataforma con hoyo", typeof(MeshCollider), typeof(GolfCup));
             replacement.layer = platform.gameObject.layer;
             replacement.transform.SetPositionAndRotation(surface, platform.rotation);
             replacement.transform.SetParent(track, true);
@@ -61,12 +70,18 @@ namespace SphereShotVR
             var cup = replacement.GetComponent<GolfCup>();
             cup.center = new Vector3(center.x, 0f, center.y);
             cup.surfaceMesh = BuildSurface(center, half, size.y);
-            replacement.GetComponent<MeshFilter>().sharedMesh = cup.surfaceMesh;
+            GameObject visual = replacement;
+            if (artRoot != null)
+            {
+                visual = new GameObject("Visual del hoyo");
+                visual.transform.SetParent(artRoot, false);
+                visual.transform.SetPositionAndRotation(surface, platform.rotation);
+            }
+            visual.AddComponent<MeshFilter>().sharedMesh = cup.surfaceMesh;
 
-            var cupRenderer = replacement.GetComponent<MeshRenderer>();
+            var cupRenderer = visual.AddComponent<MeshRenderer>();
             Material turf = renderer.sharedMaterial;
-            Material lip = marker != null && marker.TryGetComponent(out MeshRenderer markerRenderer)
-                ? markerRenderer.sharedMaterial : turf;
+            Material lip = marker != null ? marker.sharedMaterial : turf;
             cupRenderer.sharedMaterials = new[] { turf, lip, turf };
             var inside = new MaterialPropertyBlock();
             inside.SetColor("_BaseColor", new Color(0.025f, 0.085f, 0.065f));
@@ -79,7 +94,7 @@ namespace SphereShotVR
             original.enabled = false;
             renderer.enabled = false;
             if (marker != null)
-                marker.gameObject.SetActive(false);
+                marker.enabled = false;
             anchor.enabled = false;
             return cup;
         }

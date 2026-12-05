@@ -5,6 +5,7 @@ namespace SphereShotVR
     internal sealed class CourseRailBounce : MonoBehaviour
     {
         internal static event System.Action<Vector3, float> Impact;
+        internal static event System.Action<Rigidbody> RailContact;
         private Rigidbody body;
         private PhysicsMaterial rail;
 
@@ -34,7 +35,10 @@ namespace SphereShotVR
                 return;
 
             if (hitRail)
+            {
                 ApplyRailBounce(normal, collision.relativeVelocity);
+                RailContact?.Invoke(body);
+            }
 
             if ((hitRail || hitBall) && impactSpeed >= 0.8f)
                 Impact?.Invoke(contact.point, impactSpeed);

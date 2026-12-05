@@ -195,45 +195,17 @@ La relación lateral/dirección y atrás/potencia es un **valor inicial de proto
 - Billar: comprobar reposo de **todas las bolas activas**, no solo la blanca. Golf: bola activa y obstáculos móviles relevantes (si se incorporan).
 - Añadir *timeout* de seguridad configurable para casos de movimiento perpetuo; en ese caso estabilizar con criterio claro, registrar aviso y permitir reinicio, sin permitir doble tiro.
 
-## 7. Modalidad A: Billar — Pocket Challenge
+## 7. Modalidad A — Billar individual
 
-### Concepto del MVP
+La fuente de reglas para este modo es [REGLAS_BILLAR_SOLO.md](REGLAS_BILLAR_SOLO.md). La partida tiene blanca, 14 bolas de colores y negra 8. Tras embocar las 14, la negra se gana en un tiro posterior sin scratch. El resultado se evalúa tras reposo. Cuando entra la 8 en el saque, el panel permite reponerla o rearmar y repetir. La blanca se repone detrás de la línea de cabecera si hubo scratch y se conserva el avance al aceptar el saque.
 
-- Mesa de billar sencilla con **6 troneras** y bordes con colisión; bola blanca que controla el jugador y **3 bolas objetivo** con posiciones conocidas.
-- Objetivo: meter las 3 bolas objetivo en cualquier tronera usando el menor número de tiros.
-- Una bola objetivo embocada se desactiva o se retira del tablero, aumenta el conteo y reproduce feedback.
-- Bola blanca embocada = **scratch/falta simplificada**: añadir 1 golpe de penalización y restaurarla en una posición segura predeterminada, cuando termine la simulación del golpe. Nunca reposicionar dentro de otra bola.
-- Todas las bolas se mueven físicamente después de cada golpe; no ofrecer el siguiente turno hasta que estén en reposo.
-- Cuando todas las bolas objetivo están embocadas, `Victory`. Mostrar golpes realizados y penalizaciones.
-- Se permiten múltiples tiros, sin límite rígido ni turnos adversarios para el MVP. Las reglas oficiales de billar no forman parte del MVP.
+La mesa conserva seis troneras, paño y bandas en `PhysicsRoot`. El modelo Blender se coloca en `VisualRoot`. El montaje y las pruebas están en [BILLAR_SOLO_IMPLEMENTACION.md](BILLAR_SOLO_IMPLEMENTACION.md).
 
-### Vista / retos particulares
+## 8. Modalidad B — Mini Golf / Puzzle
 
-- `BallAimView` sobre la bola blanca, no sobre una bola objetivo. Señalar orientación de disparo y troneras.
-- `PlanningAnchor` y `SpectatorAnchor` elevados que permitan ver toda la mesa.
-- Pockets: triggers colocados **debajo del plano de juego** o geometría equivalente; asegurar que solo se considere embocada cuando la bola realmente cae en la tronera.
-- Proteger contra colisión accidental con una bola recién reposicionada.
+El recorrido de entrega es el circuito continuo de seis tramos descrito en [LEVEL_DESIGN_GOLF_TOY_ROOM.md](LEVEL_DESIGN_GOLF_TOY_ROOM.md). `Golf_Advanced` amplía el prototipo corto `Golf_01` con una ruta segura, dos atajos físicos y tres checkpoints secuenciales. Se conserva la bola existente. Tras una caída se aplica un golpe de penalización y se repone la bola en el último checkpoint bajo fundido. La victoria se confirma cuando la bola queda en reposo dentro del hoyo físico. Los checkpoints determinan la reposición tras una caída.
 
-### Extensiones opcionales
-
-- Segundo desafío con 5 bolas y nueva distribución; puntuación por rango de golpes; rebotes especiales; colores y numeración.
-
-## 8. Modalidad B: Mini Golf / Puzzle
-
-### Concepto del MVP
-
-- Bola controlada por un solo jugador, recorriendo un nivel hasta llegar a un hoyo físico en la plataforma alta.
-- Física: paredes, rampas, plano de salida, superficies con fricción o rebote diferenciados y al menos un peligro (hueco / caída de plataforma).
-- Al terminar el tiro, la bola debe quedar dentro del hoyo y completamente por debajo del borde para pasar a `Victory`.
-- En caso de caída fuera del circuito: volver al **último punto seguro** predefinido y sumar un golpe de penalización; volver a `Planning` con fundido.
-- Golpes ilimitados en MVP con puntuación basada en intentos; opcional par esperado.
-
-### Niveles sugeridos
-
-- **Golf_01 — Introducción:** recta, curva/pared lateral, rampa suave, meta. Enseña relación entre potencia y desplazamiento.
-- **Golf_02 — Selección de trayectoria:** bifurcación entre ruta directa difícil y ruta larga segura; superficies de baja/alta fricción, obstáculo central y posibilidad de rebote.
-
-Cada nivel declara `BallSpawn`, `PlanningAnchor`, `SpectatorAnchor`, `GoalTrigger`, `SafeRespawn`, zonas de caída y obstáculos en GameObjects/prefabs configurables. Desarrollar primero Golf_01.
+Cada tramo tiene anclas de planificación y espectador. El modo de vista fija elige su ancla antes del impulso y conserva la posición durante todo el tiro. La variante mantiene la entrada compartida, el seguimiento, la UI World Space y FEEL. El montaje, dimensiones y pruebas están en [GOLF_ADVANCED_IMPLEMENTACION.md](GOLF_ADVANCED_IMPLEMENTACION.md).
 
 ## 9. UI, audio y feedback
 
@@ -353,12 +325,12 @@ Impulsos, fricción, gravedad, tamaño de bolas y material físico se configuran
 7. `StaticSpectator` permanece en un punto base fijo durante movimiento y conserva tracking del HMD.
 8. `BallFollow` sigue traslación, no hereda rotación de bola ni mueve artificialmente pitch/roll.
 9. Todas las teletransiciones tienen fundido y no dejan cámaras/audio listeners duplicados.
-10. Tras reposo, las reglas producen Victory o **nueva Planning**, no Aiming directo.
+10. Tras reposo, las reglas llevan a **Planning**, a un resultado o a la decisión de saque de Billar.
 11. Pausar/reiniciar no duplica callbacks, efectos físicos ni listeners de input.
 
 ### Billar
 
-- Las bolas chocan físicamente, troneras detectan caída real, blanco embocado regresa a un lugar seguro, puntuación se actualiza y 3 bolas objetivo embocadas producen victoria.
+- Las bolas chocan físicamente, troneras detectan caída real, blanco embocado regresa a un lugar seguro, puntuación se actualiza y 14 bolas de colores y luego la 8 en un tiro posterior sin scratch producen victoria. El saque con la 8 abre un panel de decisión.
 - Para el reposo se consideran todas las bolas aún activas.
 
 ### Mini Golf

@@ -12,6 +12,7 @@ namespace SphereShotVR
         private int lastStrokes = -1;
         private int lastRemaining = -1;
         private bool lastComplete;
+        private string lastBilliardsSummary;
 
         internal static DiegeticScoreBoard Mount(TurnCoordinator turns, TurnRules rules)
         {
@@ -25,7 +26,12 @@ namespace SphereShotVR
             var rect = (RectTransform)board.transform;
             rect.sizeDelta = new Vector2(680, 300);
             rect.localScale = Vector3.one * 0.001f;
-            rect.SetPositionAndRotation(billiards ? new Vector3(-2.95f, 0.5f, -1.15f) : new Vector3(2.65f, 1.05f, 2.2f),
+            Vector3 position = rules is BilliardsRules table
+                ? Vector3.Scale(new Vector3(-2.95f, 0.5f, -1.15f), table.TablePresentationScale)
+                : new Vector3(2.65f, 1.05f, 2.2f);
+            if (billiards)
+                rect.localScale *= 0.60f;
+            rect.SetPositionAndRotation(position,
                 Quaternion.Euler(52f, billiards ? -22f : 22f, 0f));
 
             var frame = SpatialUiArt.AddImage(rect, billiards ? "Marco de madera" : "Bloque menta");
@@ -42,7 +48,7 @@ namespace SphereShotVR
 
             var heading = AddLabel(rect, billiards ? "MARCADOR" : "GOLPES", 44, 35, 56);
             heading.color = billiards ? SpatialUiArt.Gold : SpatialUiArt.Deep;
-            view.data = AddLabel(rect, string.Empty, 69, 92, 175);
+            view.data = AddLabel(rect, string.Empty, billiards ? 38 : 69, 92, 175);
             view.data.color = billiards ? SpatialUiArt.Ink : SpatialUiArt.Deep;
             return view;
         }
@@ -70,9 +76,13 @@ namespace SphereShotVR
 
             int shots = turns.Shooter.ShotCount;
             int strokes = shots + rules.Penalties;
-            int remaining = rules is BilliardsRules billiards ? billiards.TargetCount - billiards.PocketedCount : -1;
+            BilliardsRules billiards = rules as BilliardsRules;
+            int remaining = billiards != null ? billiards.RemainingColoredBalls : -1;
+            string summary = billiards != null
+                ? $"{remaining}/14 colores · {billiards.PhaseLabel}\nTiros: {shots} · Faltas: {billiards.Penalties}\nTiempo: {billiards.TimeLabel}"
+                : null;
             bool complete = turns.State == TurnState.Victory;
-            if (shots == lastShots && strokes == lastStrokes && remaining == lastRemaining && complete == lastComplete)
+            if (shots == lastShots && strokes == lastStrokes && remaining == lastRemaining && complete == lastComplete && summary == lastBilliardsSummary)
                 return;
 
             lastShots = shots;
@@ -85,8 +95,8 @@ namespace SphereShotVR
             }
             lastRemaining = remaining;
             lastComplete = complete;
-            data.text = remaining >= 0 ? $"{shots} tiros\n{remaining} restantes" :
-                $"{strokes}\n{(complete ? "Hoyo completado" : "Meta")}";
+            lastBilliardsSummary = summary;
+            data.text = summary ?? $"{strokes}\n{(complete ? "Hoyo completado" : "Meta")}";
             if (scored)
             {
                 scoreFeel ??= FeelPlayer.ForScale(data.rectTransform, 0.28f, 1.10f);

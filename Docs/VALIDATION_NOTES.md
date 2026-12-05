@@ -186,6 +186,35 @@
 - **COMPILACIÓN AISLADA.** Se comprobó el código con FEEL, sin FEEL y con los símbolos de Android. El hover queda limitado a +1 % y la pulsación a -1.5 % respecto a la escala del botón.
 - **PENDIENTE EN EDITOR.** Probar que la bola sobre césped o rozando el borde no gana, que cae y se estabiliza en la copa, y que otras caídas aún penalizan. Repetir con ratón y XR Interaction Simulator y verificar el reinicio.
 
+### 2026-12-04 — Billar individual de 15 objetivos
+
+- **REVISIÓN ESTÁTICA.** Unity 6000.6.6f1, URP 17.6.0, XRI 3.6.1 y OpenXR 1.18.0. La escena serializada mantiene cámara, entrada y seis triggers. Backup de escena y referencias en `Temp/BillarSolo-20261204`. No se encontró un FBX propio de la mesa. La geometría provisional de Billar se conserva y se agrupa en Play Mode.
+- **PRUEBAS DE REGLAS.** Se ejecutaron los 11 casos NUnit de `BilliardsSoloMatchTests` fuera de Unity mediante .NET. Todos pasaron. Incluyen el último color con negra en ambos órdenes, las opciones de saque, la negra fuera y la conservación del progreso tras scratch.
+- **COMPILACIÓN AISLADA.** Compilaron el C# del runtime, el ensamblado Editor y la variante con símbolos Android usando las referencias de Unity.
+- **PENDIENTE EN EDITOR.** Ejecutar el smoke test de rack y la matriz PC y XR Interaction Simulator. No se ejecutó Play Mode en esta sesión.
+- **PENDIENTE EN VISOR.** APK Quest, interacción de los botones, lectura del rack, sonido espacial y confort.
+
+### 2026-12-04 — Estabilidad inicial y escala real de Billar
+
+- **REVISIÓN ESTÁTICA.** Las caras interiores de las bandas de la escena guardada medían 4,00 × 6,20 m, con bolas de 260 mm. La calibración se aplica a `PhysicsRoot` al cargar y da 1,27 × 2,54 m entre bandas, con bolas de 57,15 mm. `VisualRoot` queda disponible para un FBX a escala real.
+- **COMPROBACIÓN GEOMÉTRICA.** Con los colliders serializados se calcularon las escalas X/Z y la distancia mínima entre centros del rack de 58,65 mm. La blanca permanece detrás de la cabecera. Los objetivos se mantienen cinemáticos durante la planificación y se liberan con el impulso del saque.
+- **COMPILACIÓN AISLADA.** Pasaron el runtime, el ensamblado de Editor y la variante con símbolos Android, sin errores ni advertencias.
+- **PENDIENTE EN EDITOR.** Ejecutar `ExistingSceneLoadsAPlayableRack` y probar el primer saque y el reinicio. Verificar la alineación de las bocas cuando esté disponible el FBX. Las troneras provisionales conservan su forma.
+
+### 2026-12-04 — Circuito de juguetes en Golf_Advanced
+
+- **REVISIÓN ESTÁTICA.** `Golf_01.unity` conserva su hash SHA-256 `F9869A266A42E341FE1B160269A3AA5D42484035F87E5BDFB53F20F56F2FCD27`. El generador de Editor prepara una copia y conserva las referencias de la bola y cámaras. El D serializado es 0,28 m.
+- **COMPROBACIÓN GEOMÉTRICA.** Se verificó con una cuadrícula analítica de 0,25 D y margen de bola la conectividad de la ruta segura pasando por los tres CP y el acceso a los dos atajos. Se verificaron tres puntos sin suelo en S03, S04 y S05. Los rodeos miden aproximadamente 1,97 y 1,70 veces sus atajos. La comprobación no integra rodadura ni contactos de Unity.
+- **COMPILACIÓN AISLADA.** Compilaron el runtime, los símbolos de Android y la asamblea de Editor, incluidos el generador y la prueba de Play Mode.
+- **PENDIENTE EN EDITOR.** Generar el asset `Golf_Advanced.unity` y los módulos con el menú de Unity. Ejecutar el smoke test y la matriz de tiros PC y XR. La sesión del proyecto estaba abierta. No se ejecutó Play Mode ni se midió la dificultad.
+- **PENDIENTE EN VISOR.** APK, confort de cámara, legibilidad y rendimiento de Quest.
+
+### 2026-12-04 — Atajo diagonal y confirmación del hoyo en Golf_Advanced
+
+- **REVISIÓN ESTÁTICA.** Se giró el primer puente aproximadamente 16,46° en planta y se sincronizaron el collider, la malla visual y el tramo de selección de cámara. Se conservaron las medidas personalizadas de la variante y el GUID de la escena.
+- **REGLA.** Una bola en reposo dentro de la copa concluye la partida. El contador de CP conserva los puntos de reposición secuenciales conseguidos y ya no bloquea el resultado.
+- **PRUEBA PREPARADA.** Se amplió el smoke test para comprobar la entrada diagonal, el vacío frente al eje anterior y la condición de victoria desde el interior de la copa con CP 0/3. La compilación aislada de runtime, Editor y Android pasó sin errores ni advertencias. Unity Play Mode sigue pendiente.
+
 ## Cómo añadir una nueva prueba
 
 ```text

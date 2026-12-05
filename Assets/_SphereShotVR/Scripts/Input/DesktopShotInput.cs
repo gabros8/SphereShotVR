@@ -130,7 +130,10 @@ namespace SphereShotVR
                 string progress = rules.Progress;
                 if (!string.IsNullOrEmpty(progress))
                     GUILayout.Label(progress, panelTextStyle);
-                GUILayout.Label($"{rules.PenaltyLabel}: {rules.Penalties}    Golpes: {turns.Shooter.ShotCount + rules.Penalties}", panelTextStyle);
+                if (rules is BilliardsRules billiards)
+                    GUILayout.Label($"Faltas: {billiards.Penalties}    Tiempo: {billiards.TimeLabel}    {billiards.PhaseLabel}", panelTextStyle);
+                else
+                    GUILayout.Label($"{rules.PenaltyLabel}: {rules.Penalties}    Golpes: {turns.Shooter.ShotCount + rules.Penalties}", panelTextStyle);
                 if (!string.IsNullOrEmpty(rules.LastEvent))
                     GUILayout.Label(rules.LastEvent, panelTextStyle);
             }
@@ -186,6 +189,8 @@ namespace SphereShotVR
                 TurnState.Moving => "Bola en movimiento",
                 TurnState.Settling => "Comprobando reposo",
                 TurnState.Victory => "Victoria",
+                TurnState.Defeat => "Derrota",
+                TurnState.Decision => "Elige cómo continuar en el panel de saque",
                 _ => string.Empty
             };
         }
@@ -208,6 +213,8 @@ namespace SphereShotVR
             return xrInput.IsGesturing ? "Gira con ←/→ y carga con S" : "Mantén T para iniciar el gesto";
         }
 
+        internal void SetCourseHeading(float heading) => yaw = Mathf.DeltaAngle(0f, heading);
+
         private Vector3 AimDirection => ShotGestureInterpreter.DirectionAtYaw(Vector3.forward, yaw);
 
         private void RequestShot()
@@ -219,12 +226,13 @@ namespace SphereShotVR
         private void DrawAimIndicator(Vector3 direction, float shownPower)
         {
             float radius = turns.Views != null ? turns.Views.BallRadius : 0.25f;
-            Vector3 start = transform.position + direction * (radius + 0.03f);
+            float scale = rules is BilliardsRules billiards ? billiards.TablePresentationScale.z : 1f;
+            Vector3 start = transform.position + direction * (radius + 0.03f * scale);
             if (turns.Views != null && turns.Views.BallViewActive)
-                start.y = Mathf.Min(start.y + radius - 0.08f, previewCamera.transform.position.y - 0.06f);
-            Vector3 tip = start + direction * Mathf.Lerp(0.22f, 1.5f, shownPower);
-            Vector3 wing = Vector3.Cross(Vector3.up, direction) * 0.09f;
-            Vector3 arrowBase = tip - direction * 0.15f;
+                start.y = Mathf.Min(start.y + radius - 0.08f * scale, previewCamera.transform.position.y - 0.06f * scale);
+            Vector3 tip = start + direction * (Mathf.Lerp(0.22f, 1.5f, shownPower) * scale);
+            Vector3 wing = Vector3.Cross(Vector3.up, direction) * (0.09f * scale);
+            Vector3 arrowBase = tip - direction * (0.15f * scale);
 
             Color previousColor = GUI.color;
             GUI.color = new Color(0.05f, 0.63f, 0.78f);

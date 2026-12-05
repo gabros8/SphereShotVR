@@ -10,6 +10,7 @@ namespace SphereShotVR
         [SerializeField] private BoxCollider checkpointArea = null;
         [SerializeField] private BoxCollider goalArea = null;
         [SerializeField] private float recoveryDepth = -1.2f;
+        [SerializeField] private GolfAdvancedCourse advancedCourse;
 
         internal Vector3 GoalFeedbackPosition => cup != null ? cup.Position : goalArea.transform.position;
 
@@ -21,16 +22,28 @@ namespace SphereShotVR
         private Vector3 lastSafePosition;
         private bool fell;
         private bool checkpointReached;
+        private Vector3 recoveryPosition;
+        private Quaternion recoveryRotation;
+        internal bool IsAdvanced => advancedCourse != null;
+        internal string CheckpointLabel => IsAdvanced ? $"CP {advancedCourse.Reached}/{advancedCourse.CheckpointCount}" : string.Empty;
 
         internal override string Title => "Mini Golf";
-        internal override string Progress => checkpointReached ? "Punto seguro: plataforma alta" : "Punto seguro: salida";
+        internal override string Progress => IsAdvanced ? CheckpointLabel : checkpointReached ? "Punto seguro: plataforma alta" : "Punto seguro: salida";
 
         private void Awake()
         {
             shooter = GetComponent<BallShooter>();
             ball = GetComponent<Rigidbody>();
             ballCollider = GetComponent<SphereCollider>();
-            cup = GolfCup.Install(goalArea);
+            cup = IsAdvanced ? advancedCourse.InstallCup(goalArea) : GolfCup.Install(goalArea);
+            if (IsAdvanced)
+            {
+                advancedCourse.ResetCourse(ballSpawn);
+                var views = GetComponent<TurnCoordinator>()?.Views;
+                if (views != null)
+                    views.UseAdvancedCourse(advancedCourse);
+                ApplyHeading(ballSpawn.rotation);
+            }
             AddRailBounce(ball);
             ballRenderer = GetComponent<MeshRenderer>();
             lastSafePosition = ballSpawn.position;
@@ -40,6 +53,18 @@ namespace SphereShotVR
         {
             if (ball.position.y < recoveryDepth)
                 RegisterFall(ball);
+
+            if (IsAdvanced)
+            {
+                if (!IsLiveBall(ball))
+                    advancedCourse.EndCheckpointContact();
+                else if (advancedCourse.SampleCheckpoint(ball, ballCollider.bounds.extents.y))
+                {
+                    LastEvent = $"{CheckpointLabel} guardado.";
+                    GameFeedbackAdapter.ConfirmGolfCheckpoint(advancedCourse.RespawnPosition);
+                }
+                return;
+            }
 
             if (!checkpointReached && IsLiveBall(ball) && HasCrossedCheckpoint())
             {
@@ -68,6 +93,8 @@ namespace SphereShotVR
             LastEvent = "Caída: +1 golpe.";
             SetBallOnCourse(false);
             BallRestDetector.StopBody(ball);
+            if (IsAdvanced)
+                GameFeedbackAdapter.ConfirmGolfFall();
         }
 
         internal override bool TryResolveShot(out bool victory)
@@ -75,6 +102,16 @@ namespace SphereShotVR
             victory = false;
             if (fell)
             {
+                if (IsAdvanced)
+                {
+                    float radius = ballCollider.radius * Mathf.Abs(ballCollider.transform.lossyScale.y);
+                    if (advancedCourse.TryGetRecovery(ball, radius, ballSpawn, out recoveryPosition, out recoveryRotation))
+                        return true;
+
+                    LastEvent = "Reposición bloqueada. Reinicia la pista.";
+                    return false;
+                }
+
                 shooter.RespawnAt(lastSafePosition);
                 SetBallOnCourse(true);
                 fell = false;
@@ -88,12 +125,49 @@ namespace SphereShotVR
             return true;
         }
 
+        internal override bool TryTakePlanningPlacement(out Vector3 destination, out System.Action placement)
+        {
+            destination = recoveryPosition;
+            placement = IsAdvanced && fell ? RestoreAdvancedBall : null;
+            return placement != null;
+        }
+
+        private void RestoreAdvancedBall()
+        {
+            BallShooter.PlaceAtRest(ball, recoveryPosition, recoveryRotation);
+            SetBallOnCourse(true);
+            fell = false;
+            ApplyHeading(recoveryRotation);
+            LastEvent = "Bola repuesta (+1 golpe).";
+        }
+
+        private void ApplyHeading(Quaternion rotation)
+        {
+            var views = GetComponent<TurnCoordinator>()?.Views;
+            if (views != null)
+                views.SetCourseAimHeading(rotation.eulerAngles.y);
+#if UNITY_EDITOR
+            GetComponent<DesktopShotInput>()?.SetCourseHeading(rotation.eulerAngles.y);
+#endif
+        }
+
+        internal override void ShotStarted()
+        {
+            if (IsAdvanced)
+                LastEvent = string.Empty;
+        }
+
         internal override void RestartMatch()
         {
             fell = checkpointReached = false;
             Penalties = 0;
             LastEvent = string.Empty;
             lastSafePosition = ballSpawn.position;
+            if (IsAdvanced)
+            {
+                advancedCourse.ResetCourse(ballSpawn);
+                ApplyHeading(ballSpawn.rotation);
+            }
             SetBallOnCourse(true);
         }
 

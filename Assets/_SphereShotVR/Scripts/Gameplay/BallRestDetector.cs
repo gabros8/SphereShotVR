@@ -16,12 +16,20 @@ namespace SphereShotVR
 
         public bool Sample(Rigidbody body, float step)
         {
-            bool slow = IsSlow(body);
-            foreach (var other in additionalBodies)
-                slow &= IsSlow(other);
-
-            stableTime = slow ? stableTime + step : 0f;
+            stableTime = AllBodiesSlow(body) ? stableTime + step : 0f;
             return stableTime >= stableSeconds;
+        }
+
+        internal void UseAdditionalBodies(Rigidbody[] bodies) => additionalBodies = bodies;
+
+        internal bool AllBodiesSlow(Rigidbody primary)
+        {
+            if (!IsSlow(primary))
+                return false;
+            foreach (Rigidbody body in additionalBodies)
+                if (!IsSlow(body))
+                    return false;
+            return true;
         }
 
         internal void StopAll(Rigidbody primary)

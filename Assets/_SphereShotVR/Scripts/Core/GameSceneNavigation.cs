@@ -9,6 +9,19 @@ namespace SphereShotVR
         public const string Menu = SceneFolder + "MainMenu.unity";
         public const string Billiards = SceneFolder + "Billiards_01.unity";
         public const string Golf = SceneFolder + "Golf_01.unity";
+        public const string AdvancedGolf = SceneFolder + "Golf_Advanced.unity";
+
+        internal static string GolfDestination
+        {
+            get
+            {
+#if UNITY_EDITOR
+                return UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEditor.SceneAsset>(AdvancedGolf) != null ? AdvancedGolf : Golf;
+#else
+                return Application.CanStreamedLevelBeLoaded(System.IO.Path.ChangeExtension(AdvancedGolf, null)) ? AdvancedGolf : Golf;
+#endif
+            }
+        }
 
 #if UNITY_EDITOR
         internal static bool PreferXr { get; set; }

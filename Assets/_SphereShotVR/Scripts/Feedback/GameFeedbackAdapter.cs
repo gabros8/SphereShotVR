@@ -28,6 +28,8 @@ namespace SphereShotVR
         private WorldCue impact;
         private WorldCue pocket;
         private WorldCue goal;
+        private WorldCue checkpoint;
+        private WorldCue golfFall;
         private WorldCue victory;
         private float lastImpact = float.NegativeInfinity;
         private float lastClick = float.NegativeInfinity;
@@ -162,6 +164,21 @@ namespace SphereShotVR
             shotFeel = FeelPlayer.ForEmitter(shotOrigin.gameObject, shotSource, contactBurst);
         }
 
+        internal static void ConfirmGolfCheckpoint(Vector3 position)
+        {
+            Install();
+            instance.checkpoint ??= new WorldCue(instance.transform, "UiClick", 0f, 0.46f, 6,
+                new Color(0.49f, 0.86f, 0.78f));
+            instance.checkpoint.Play(position);
+        }
+
+        internal static void ConfirmGolfFall()
+        {
+            Install();
+            instance.golfFall ??= new WorldCue(instance.transform, "Impact", 0f, 0.32f);
+            instance.golfFall.Play(Vector3.zero);
+        }
+
         internal static void ConfirmVictory(Vector3? golfGoal)
         {
             Install();
@@ -203,6 +220,8 @@ namespace SphereShotVR
             impact?.Stop();
             pocket?.Stop();
             goal?.Stop();
+            checkpoint?.Stop();
+            golfFall?.Stop();
             victory?.Stop();
             lastImpact = float.NegativeInfinity;
         }
