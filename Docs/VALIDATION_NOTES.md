@@ -215,6 +215,17 @@
 - **REGLA.** Una bola en reposo dentro de la copa concluye la partida. El contador de CP conserva los puntos de reposición secuenciales conseguidos y ya no bloquea el resultado.
 - **PRUEBA PREPARADA.** Se amplió el smoke test para comprobar la entrada diagonal, el vacío frente al eje anterior y la condición de victoria desde el interior de la copa con CP 0/3. La compilación aislada de runtime, Editor y Android pasó sin errores ni advertencias. Unity Play Mode sigue pendiente.
 
+### 2026-12-04 — Escena de autoría para Billar
+
+- **REVISIÓN ESTÁTICA.** `Billiards_Editable` contiene 16 Rigidbody guardados, 15 objetivos cinemáticos, referencias válidas y 15 materiales numerados. Se compararon los 28 bloques de colliders de caja e instancias de prefab de la escena fuente y coinciden con la copia. `Billiards_01` conserva el SHA-256 del archivo que el usuario tenía editado.
+- **COMPILACIÓN AISLADA.** Pasaron runtime, Editor y símbolos Android sin advertencias. El modo de autoría lee los transforms y el orden del rack guardado sin invocar el generador ni el calibrador.
+- **PENDIENTE EN EDITOR.** Abrir la variante, comprobar el modelo y las bolas numeradas y probar saque y reposición después de editar un transform en la nueva escena.
+
+### 2026-12-04 — Texturas de las bolas editables
+
+- **REVISIÓN ESTÁTICA.** El registro de Unity avisaba de metadatos de importación de textura en versión 1, por debajo del mínimo 10. Se corrigieron los 15 importadores a versión 13 en sRGB y se conservaron los GUID. Se verificaron los colores de los PNG y los enlaces de los 15 MeshRenderer a sus materiales y texturas. La escena y sus transforms conservan su hash.
+- **PENDIENTE EN EDITOR.** Confirmar los colores y los números en Scene view tras la reimportación.
+
 ## Cómo añadir una nueva prueba
 
 ```text

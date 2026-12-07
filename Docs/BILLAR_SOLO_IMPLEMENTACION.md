@@ -2,6 +2,18 @@
 
 Entrega prevista el 14 de diciembre de 2026. Alcance del modo definido en `REGLAS_BILLAR_SOLO.md`.
 
+## Escena de autoría Billiards_Editable
+
+Abre `Assets/_SphereShotVR/Scenes/Billiards_Editable.unity` directamente. Es una copia independiente de la mesa que el autor alineó en `Billiards_01`. Se conservó la instancia de `MesaBillar.fbx` y los ajustes de sus colliders. El menú sigue abriendo `Billiards_01`.
+
+En Hierarchy, selecciona **Mesa**. Contiene **VisualRoot**, **PhysicsRoot**, **Bolas** con las 16 bolas y las tres anclas de vista. Usa una escala uniforme X/Y/Z para redimensionar todas esas piezas juntas. El rig y la cámara quedan fuera de ese nodo. Las bolas 1–15 tienen sus materiales y números guardados y los Rigidbody de los objetivos permanecen cinemáticos hasta el saque. La blanca conserva un cuerpo dinámico.
+
+En **Mesa > Bolas > Blanca > Billiards Rules**, el campo **Authored Physics Root** apunta a **Mesa > PhysicsRoot**. Este enlace activa el modo que lee el rack guardado. Deja los objetivos ordenados del 1 al 15 en **Targets**. Si mueves una bola en Edit Mode y guardas, esa será su posición al arrancar y al repetir el saque. La calibración y la creación automática siguen asociadas a la escena original.
+
+En la copia actual hay **8,43 m de largo** y **3,86 m de ancho** entre bandas. Para llevar el largo a **2,54 m** sin romper la alineación del modelo y los colliders, usa aproximadamente **0,3013** en los tres ejes de **Mesa**. El ancho resultante es de unos **1,16 m** porque la mesa actual tiene una proporción diferente de 2:1. El diámetro de las bolas del rack quedará en **57,15 mm** con ese factor. Evita cambiar el importador del FBX para editar una sola escena, pues ambas instancias usan el mismo asset.
+
+Prueba la escena abierta por separado. Entra a Play Mode, confirma las 16 bolas en Hierarchy, haz un saque y prueba **Reiniciar** y **Repetir saque**. Sal, cambia de forma reversible la posición de la bola 1, vuelve a entrar y comprueba que la conserva también al reiniciar. Deshaz esa edición de prueba antes de guardar si quieres conservar el rack inicial.
+
 ## A. Escena y rack
 
 `Billiards_01` conserva la blanca, sus referencias de cámara y entrada, el paño, las bandas y los seis triggers de tronera. La escena guardada tiene tres bolas objetivo de referencia. Al cargarla en Play Mode se reutilizan esas tres y se crean doce copias físicas con el mismo perfil de Rigidbody, collider y material. Se asignan números estables del 1 al 15 y se colocan en cinco filas. Las bolas provisionales llevan números y color, con fondo claro y banda de color en las rayadas. La negra va en medio de la tercera fila y las esquinas posteriores son 6 y 15.

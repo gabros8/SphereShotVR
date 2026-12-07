@@ -12,6 +12,8 @@ namespace SphereShotVR
         [SerializeField] private Vector2 respawnHalfExtents = new Vector2(1.2f, 2.25f);
         [SerializeField] private float recoveryDepth = -0.75f;
 
+        [SerializeField] private Transform authoredPhysicsRoot;
+
         private readonly BilliardsSoloMatch match = new();
         private readonly Dictionary<Rigidbody, int> numbers = new();
         private readonly HashSet<Rigidbody> outside = new();
@@ -24,6 +26,7 @@ namespace SphereShotVR
         private Vector3 cueStart;
         private Vector3 footSpot;
         private Vector3[] rackPositions;
+        private Quaternion[] rackRotations;
         private Bounds bed;
         private bool rackHeld;
         internal Vector3 TablePresentationScale { get; private set; } = Vector3.one;
@@ -66,7 +69,8 @@ namespace SphereShotVR
             cueRenderer = GetComponent<MeshRenderer>();
             radius = GetComponent<SphereCollider>().bounds.extents.x;
             cueStart = cue.position;
-            Transform physics = BilliardsRack.ArrangeTable(gameObject.scene.GetRootGameObjects());
+            bool authored = authoredPhysicsRoot != null;
+            Transform physics = authored ? authoredPhysicsRoot : BilliardsRack.ArrangeTable(gameObject.scene.GetRootGameObjects());
             Transform center = physics != null ? physics.Find("Paño/Centro") : null;
             Physics.SyncTransforms();
             if (center == null || !center.TryGetComponent(out BoxCollider surface) || targets.Length == 0 ||
@@ -76,12 +80,22 @@ namespace SphereShotVR
                 return;
             }
 
-            Calibrate(physics, surface, previous);
+            if (authored)
+            {
+                if (!ReadAuthoredRack(physics, previous))
+                    return;
+            }
+            else
+            {
+                Calibrate(physics, surface, previous);
+                Vector3 spot = new Vector3(bed.center.x, bed.max.y + radius, bed.max.z - bed.size.z * 0.25f);
+                rackPositions = BilliardsRack.Positions(bed, radius, spot);
+                targets = BilliardsRack.Build(targets, skins);
+                HoldRack();
+            }
+
             headLine = bed.min.z + bed.size.z * 0.25f;
             footSpot = new Vector3(bed.center.x, bed.max.y + radius, bed.max.z - bed.size.z * 0.25f);
-            rackPositions = BilliardsRack.Positions(bed, radius, footSpot);
-            targets = BilliardsRack.Build(targets, skins);
-            HoldRack();
             rest.UseAdditionalBodies(targets);
             numbers.Add(cue, 0);
             AddRailBounce(cue);
@@ -91,6 +105,37 @@ namespace SphereShotVR
                 AddRailBounce(targets[i]);
             }
             match.Rack();
+        }
+
+        private bool ReadAuthoredRack(Transform physics, Bounds playingBounds)
+        {
+            if (targets.Length != 15 || Array.Exists(targets, target => target == null || target == cue || !target.isKinematic) ||
+                new HashSet<Rigidbody>(targets).Count != 15)
+            {
+                Debug.LogError("La escena editable necesita 15 objetivos cinemáticos distintos ordenados del 1 al 15.", this);
+                return false;
+            }
+
+            bed = playingBounds;
+            Vector3 scale = physics.lossyScale;
+            TablePresentationScale = new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
+            respawnHalfExtents = Vector2.Scale(respawnHalfExtents, new Vector2(TablePresentationScale.x, TablePresentationScale.z));
+            recoveryDepth = bed.max.y + recoveryDepth * TablePresentationScale.y;
+            shooter.ScaleImpulseForSetup(TablePresentationScale.z);
+            rackPositions = new Vector3[targets.Length];
+            rackRotations = new Quaternion[targets.Length];
+            for (int i = 0; i < targets.Length; i++)
+            {
+                rackPositions[i] = targets[i].position;
+                rackRotations[i] = targets[i].rotation;
+            }
+
+            foreach (Rigidbody body in targets)
+                body.GetComponent<SphereCollider>().contactOffset = BilliardsRack.BallContactOffset;
+            cue.GetComponent<SphereCollider>().contactOffset = BilliardsRack.BallContactOffset;
+
+            rackHeld = true;
+            return true;
         }
 
         private void Calibrate(Transform physics, BoxCollider surface, Bounds previous)
@@ -289,8 +334,9 @@ namespace SphereShotVR
                 target.interpolation = RigidbodyInterpolation.None;
                 target.isKinematic = true;
                 target.position = rackPositions[i];
-                target.rotation = Quaternion.identity;
-                target.transform.SetPositionAndRotation(rackPositions[i], Quaternion.identity);
+                Quaternion rotation = rackRotations != null ? rackRotations[i] : Quaternion.identity;
+                target.rotation = rotation;
+                target.transform.SetPositionAndRotation(rackPositions[i], rotation);
                 target.interpolation = interpolation;
             }
 

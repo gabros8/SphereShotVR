@@ -19,7 +19,7 @@ namespace SphereShotVR
         [SerializeField, Min(0.01f)] private float fadeSeconds = 0.3f;
         [SerializeField] private SpectatorMode spectatorMode = SpectatorMode.StaticSpectator;
         [SerializeField] private bool usePlanningForSpectator = false;
-        [SerializeField, Min(0.02f)] private float eyeClearance = 0.06f;
+        [SerializeField] private float eyeClearance = 0.02f;
 
         private Coroutine transition;
         private bool following;

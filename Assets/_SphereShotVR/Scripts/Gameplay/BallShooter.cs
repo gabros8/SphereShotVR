@@ -40,9 +40,11 @@ namespace SphereShotVR
         internal void ConfigureSetupPose(Vector3 position, float impulseScale)
         {
             startPosition = position;
-            maxImpulse *= impulseScale;
+            ScaleImpulseForSetup(impulseScale);
             RespawnAt(position);
         }
+
+        internal void ScaleImpulseForSetup(float factor) => maxImpulse *= factor;
 
         internal bool TryQueueShot(ShotCommand command)
         {
