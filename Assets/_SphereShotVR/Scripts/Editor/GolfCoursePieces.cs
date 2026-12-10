@@ -127,6 +127,7 @@ namespace SphereShotVR.Editor
             var mesh = new Mesh { name = name, vertices = vertices, triangles = triangles };
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
+            mesh.uv = StaticLightingMeshes.PlanarUvs(vertices, true);
             string pathName = $"{AssetFolder}/Meshes/{physics.name}_{name}.asset";
             var saved = AssetDatabase.LoadAssetAtPath<Mesh>(pathName);
             if (saved == null)

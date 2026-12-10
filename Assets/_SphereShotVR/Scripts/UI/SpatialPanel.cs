@@ -22,8 +22,11 @@ namespace SphereShotVR
         [SerializeField] private TextMeshProUGUI title = null;
         [SerializeField] private TextMeshProUGUI details = null;
         [SerializeField] private Button[] buttons = Array.Empty<Button>();
+        [SerializeField, Min(0.6f)] private float preferredDistance = 1.5f;
+        [SerializeField, Min(0.6f)] private float fallbackDistance = 1.2f;
 
         private Canvas canvas;
+        private Pose? fixedPlacement;
         private TextMeshProUGUI[] labels;
         private Image[] icons;
         private Image meter;
@@ -306,23 +309,41 @@ namespace SphereShotVR
             button.colors = colors;
         }
 
+        internal void SetFixedPlacement(Transform anchor, float height)
+        {
+            Vector3 forward = Vector3.ProjectOnPlane(anchor.forward, Vector3.up);
+            if (forward.sqrMagnitude < 0.0001f)
+                forward = Vector3.forward;
+
+            forward.Normalize();
+            Vector3 center = anchor.position + Vector3.up * height + forward * preferredDistance;
+            fixedPlacement = new Pose(center, Quaternion.LookRotation(forward, Vector3.up));
+        }
+
         internal void RecenterCompact() => Place(compact: true);
 
         private void Place(bool compact)
         {
+            if (fixedPlacement.HasValue)
+            {
+                Pose pose = fixedPlacement.Value;
+                transform.SetPositionAndRotation(pose.position, pose.rotation);
+                return;
+            }
+
             Transform head = canvas.worldCamera.transform;
             Vector3 horizontal = Vector3.ProjectOnPlane(head.forward, Vector3.up);
             if (horizontal.sqrMagnitude < 0.0001f)
                 horizontal = Vector3.Cross(head.right, Vector3.up);
             horizontal.Normalize();
 
-            if (TryPlace(head.position, head.forward, head.up, 1.5f, compact))
+            if (TryPlace(head.position, head.forward, head.up, preferredDistance, compact))
                 return;
 
             foreach (float rise in ClearViewSlopes)
             {
                 Vector3 raised = (horizontal + Vector3.up * rise).normalized;
-                if (TryPlace(head.position, raised, Vector3.up, 1.5f, compact))
+                if (TryPlace(head.position, raised, Vector3.up, preferredDistance, compact))
                     return;
             }
 
@@ -331,12 +352,12 @@ namespace SphereShotVR
             {
                 Vector3 side = Quaternion.AngleAxis(yaw, Vector3.up) * horizontal;
                 Vector3 raised = (side + Vector3.up * 0.45f).normalized;
-                if (TryPlace(head.position, raised, Vector3.up, 1.2f, compact))
+                if (TryPlace(head.position, raised, Vector3.up, fallbackDistance, compact))
                     return;
             }
 
             var fallback = (horizontal + Vector3.up * 0.6f).normalized;
-            transform.SetPositionAndRotation(head.position + fallback * 1.2f, Quaternion.LookRotation(fallback, Vector3.up));
+            transform.SetPositionAndRotation(head.position + fallback * fallbackDistance, Quaternion.LookRotation(fallback, Vector3.up));
         }
 
         private bool TryPlace(Vector3 eye, Vector3 forward, Vector3 up, float distance, bool compact)

@@ -1,0 +1,28 @@
+# Configurar iluminación estática en SphereShot VR
+
+## Escenas auditadas
+
+| Escena | Qué revisar en la vista previa | Datos de iluminación guardados |
+| --- | --- | --- |
+| `Billiards_Editable` | La mesa `Mesa/VisualRoot/MesaBillar` y los elementos fijos visibles. Los 16 cuerpos de las bolas quedan fuera. | La luz direccional está en `Realtime`. La escena usa los ajustes de iluminación predeterminados. |
+| `Golf_Advanced` | `ArtGeometry` con los codos, el rodeo, las diagonales, las rampas, la meseta de la meta y los modelos fijos. La bola dinámica, la pista de respaldo inactiva y los volúmenes sin `MeshRenderer` quedan fuera. | Tiene un `LightingData.asset` y un `Lighting Settings Asset` asignados. Hay luces Baked, Mixed y Realtime. |
+| `Billiards_01` y `Golf_01` | Variantes opcionales. La herramienta excluye las piezas físicas de la mesa del prototipo que se calibran al entrar en Play Mode. | Cada escena conserva sus propios ajustes. |
+
+Las cuatro mallas de cinta de `Golf_Advanced` tienen índices y normales válidos en el archivo, y carecen de UV0 y UV2. Cada original se usa en un `MeshCollider` y en un `MeshFilter`. Al aplicar, la herramienta asigna una copia con UV0 en XZ y UV2 de Unity al `MeshFilter` visual. El collider conserva su malla original. Las rampas rectas usan primitivas y se analizan igual que los demás renderers. Los FBX instanciados se inspeccionan a través de sus hijos en la jerarquía. Los cambios de malla, si se necesitan, se guardan como overrides de instancia mediante una copia de la malla visual.
+
+El hoyo se instala en `Meseta del hoyo` de `Golf_Advanced` o en `Pista/Plataforma alta` de `Golf_01` cuando la malla visual sigue siendo el cubo original y las referencias son válidas. La preparación conserva el césped y el material del borde y añade una variante local para el interior del color ya usado en Play Mode. También oculta el renderer de la marca plana, como hacía el juego al iniciar. Los transforms, triggers y materiales físicos se mantienen. El código de Play Mode sigue instalando el collider original del hoyo y deja el renderer horneado en su sitio cuando coincide con la geometría actual. Si modificas la posición o el tamaño de la plataforma o la meta, vuelve a analizar y hornear.
+
+## Analizar y aplicar
+
+1. En **Project**, abre `Assets/_SphereShotVR/Scenes/Billiards_Editable.unity` o `Golf_Advanced.unity`. Para revisar ambas de una vez, abre la segunda de forma aditiva arrastrando su asset desde **Project** a una zona vacía de **Hierarchy**. Elige las escenas en la ventana de la herramienta.
+2. En **Edit Mode**, abre **Tools > SphereShot VR > Configurar iluminación estática**. Pulsa **Analizar sin aplicar**. Revisa los totales por escena y activa **Ver excluidos** para ver la ruta y el motivo de cada exclusión. Pulsa una ruta para localizar el objeto en la jerarquía.
+3. Si un objeto cambia por un script externo a su jerarquía, usa **Añadir exclusión** y arrástralo desde **Hierarchy**. Una excepción de padre abarca sus hijos. Vuelve a pulsar **Analizar sin aplicar**. La herramienta trata de forma conservadora las jerarquías con Rigidbody, Animator, cámaras, UI o scripts, y señala materiales Unlit, transparentes, sin pase Meta y UV0 incompatibles en materiales con texturas. Conserva los flags previos y señala los objetos excluidos que ya tenían `Contribute GI`.
+4. Pulsa **Aplicar cambios revisados**. Consulta el contador de objetos actualizados y los errores de preparación si los hubiera. En el Inspector, revisa **Static > Contribute GI** y **Mesh Renderer > Lighting > Receive Global Illumination > Lightmaps**. Puedes revertir las asignaciones y flags con **Ctrl+Z**. Las copias y el material interior permanecen en `Assets/_SphereShotVR/Art/Lightmapping` para que puedan reutilizarse. Guarda las escenas con **Ctrl+S** cuando estés conforme.
+5. Analiza de nuevo la misma selección. Un resultado sin reparaciones pendientes debe mostrar **0 por cambiar**. Si reexportas un FBX y una instancia aún usa una copia de lightmapping, revierte únicamente el override de **Mesh Filter > Mesh** o reasigna el subasset de malla actualizado y vuelve a analizar.
+
+## Hornear y probar sin visor
+
+1. Abre solo la escena que vas a hornear. Ve a **Window > Rendering > Lighting > Scene**, confirma **Baked Global Illumination** con sus ajustes vigentes y pulsa **Generate Lighting** al pie de la ventana. En `Billiards_Editable`, la direccional seguirá siendo Realtime. Si quieres hornear también la contribución de esa luz, revisa **Luz direccional > Light > Mode** y decide si debe pasar a **Mixed** o **Baked** antes de generar. Esta decisión queda en el Inspector. [Referencia oficial de Lighting en Unity 6.6](https://docs.unity.com/en-us/engine/6000.6/manual/lighting-overview/lighting-reference/lighting-window)
+2. En **Baked Lightmaps**, comprueba que haya texturas y selecciona la mesa, una curva, una rampa y la meseta del hoyo. Revisa su asignación de lightmap en el Inspector. Si el bake reporta UV solapadas o un error de atributos, usa **Ver excluidos** y la ruta del renderer para encontrar su material y su malla. La revisión previa comprueba atributos y áreas de UV. El horneado de Unity comprueba las costuras y posibles solapamientos.
+3. En `Billiards_Editable`, entra en Play Mode con **Desktop Shot Input**, omite planificación, realiza un saque, comprueba los rebotes en bandas y reinicia. Verifica una tronera y que las bolas sigan siendo dinámicas.
+4. En `Golf_Advanced`, pasa por un codo y una rampa, prueba una caída desde un checkpoint y emboca en el hoyo. Comprueba que el hoyo se vea en Edit Mode y en Play Mode y que la bola caiga y active la victoria. Abre cada escena por separado para probar el juego.

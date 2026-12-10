@@ -7,7 +7,8 @@ namespace SphereShotVR
     {
         private const string SceneFolder = "Assets/_SphereShotVR/Scenes/";
         public const string Menu = SceneFolder + "MainMenu.unity";
-        public const string Billiards = SceneFolder + "Billiards_01.unity";
+        public const string Billiards = SceneFolder + "Billiards_Editable.unity";
+        public const string BilliardsPrototype = SceneFolder + "Billiards_01.unity";
         public const string Golf = SceneFolder + "Golf_01.unity";
         public const string AdvancedGolf = SceneFolder + "Golf_Advanced.unity";
 
@@ -18,7 +19,7 @@ namespace SphereShotVR
 #if UNITY_EDITOR
                 return UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEditor.SceneAsset>(AdvancedGolf) != null ? AdvancedGolf : Golf;
 #else
-                return Application.CanStreamedLevelBeLoaded(System.IO.Path.ChangeExtension(AdvancedGolf, null)) ? AdvancedGolf : Golf;
+                return FindBuildIndex(AdvancedGolf) < 0 && FindBuildIndex(Golf) >= 0 ? Golf : AdvancedGolf;
 #endif
             }
         }
@@ -54,13 +55,32 @@ namespace SphereShotVR
             UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(path, new LoadSceneParameters(LoadSceneMode.Single));
             return true;
 #else
-            string scene = System.IO.Path.ChangeExtension(path, null);
-            if (!Application.CanStreamedLevelBeLoaded(scene))
-                return false;
+            int index = FindBuildIndex(path);
+            if (index < 0)
+            {
+                var scenePaths = new string[SceneManager.sceneCountInBuildSettings];
+                for (int i = 0; i < scenePaths.Length; i++)
+                    scenePaths[i] = SceneUtility.GetScenePathByBuildIndex(i);
 
-            SceneManager.LoadScene(scene, LoadSceneMode.Single);
+                Debug.LogError($"[SphereShot VR] No se encontró '{path}' en la compilación. " +
+                    $"Escenas incluidas ({scenePaths.Length}): {string.Join(", ", scenePaths)}");
+                return false;
+            }
+
+            SceneManager.LoadScene(index, LoadSceneMode.Single);
             return true;
 #endif
         }
+
+#if !UNITY_EDITOR
+        private static int FindBuildIndex(string path)
+        {
+            for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
+                if (string.Equals(SceneUtility.GetScenePathByBuildIndex(i), path, System.StringComparison.OrdinalIgnoreCase))
+                    return i;
+
+            return -1;
+        }
+#endif
     }
 }

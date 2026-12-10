@@ -226,6 +226,50 @@
 - **REVISIÓN ESTÁTICA.** El registro de Unity avisaba de metadatos de importación de textura en versión 1, por debajo del mínimo 10. Se corrigieron los 15 importadores a versión 13 en sRGB y se conservaron los GUID. Se verificaron los colores de los PNG y los enlaces de los 15 MeshRenderer a sus materiales y texturas. La escena y sus transforms conservan su hash.
 - **PENDIENTE EN EDITOR.** Confirmar los colores y los números en Scene view tras la reimportación.
 
+### 2026-12-08 — Preparación de iluminación Baked en Billar y Mini Golf
+
+- **REVISIÓN ESTÁTICA.** Unity `6000.6.6f1`. Se revisaron `Billiards_Editable`, `Golf_Advanced` y las variantes `Billiards_01` y `Golf_01`. Se comprobaron 16 Rigidbody en la escena editable de Billar y uno en Golf avanzado. Se identificaron las instancias de modelos Blender y se siguieron las referencias de los assets de iluminación existentes.
+- **REVISIÓN ESTÁTICA.** Se decodificaron las cuatro cintas guardadas de Golf avanzado. Sus índices, posiciones y normales son válidos y las cuatro tienen UV0 y UV2 ausentes. En cada una se verificó la referencia del MeshCollider y el MeshFilter y que la proyección UV0 de la reparación tenga área en todos los triángulos.
+- **COMPILACIÓN AISLADA.** Pasaron las compilaciones de runtime, Editor y runtime con símbolos de Android contra las referencias del proyecto. Se corrigió el uso inicial de un `SceneHandle` como entero, que Unity 6.6 rechaza.
+- **PENDIENTE EN EDITOR.** Cero objetos de las escenas fueron modificados desde Codex. Verificar el informe de **Analizar sin aplicar**, los contadores de **Aplicar cambios revisados**, Undo, la generación nativa de UV2 y la asignación final de lightmaps. Después comprobar saque, colisiones, caída y hoyo en Play Mode. Procedimiento en [ILUMINACION_BAKED.md](ILUMINACION_BAKED.md).
+- **PENDIENTE EN VISOR.** Revisar iluminación de las bolas dinámicas, legibilidad y rendimiento de los lightmaps en Quest standalone.
+
+### 2026-12-09 — Escena principal de Billar
+
+- **REVISIÓN ESTÁTICA.** El botón Billar de MainMenu apunta a Billiards_Editable. Se verificaron las rutas y los GUID de MainMenu, Billiards_Editable y Golf_Advanced en el perfil Meta Quest, en ese orden.
+- **COMPILACIÓN AISLADA.** Pasaron runtime, Editor y runtime con símbolos de Android. La prueba existente del rack sigue apuntando al prototipo Billiards_01.
+- **PENDIENTE EN EDITOR Y QUEST.** Abrir Billar desde MainMenu, comprobar la mesa del modelo nuevo, regresar al menú y volver a entrar. El APK utiliza la lista propia del perfil Meta Quest.
+
+### 2026-12-09 — Primera APK de desarrollo para Meta Quest
+
+- **RESPALDO LOCAL.** El árbol tenía cambios sin commit en escenas, scripts, prefabs y datos horneados. Se copiaron Assets, Packages, ProjectSettings y Docs antes de editar al respaldo ignorado por Git `Builds/Quest_Test/Respaldo_20261209_154517`. Las tres escenas, LightingData de Golf, la configuración global Player/Quality y los archivos de paquetes coincidieron con el respaldo por hash después de los cambios.
+- **REVISIÓN ESTÁTICA.** Unity 6000.6.6f1, URP 17.6.0, OpenXR 1.18.0, XRI 3.6.1 e Input System 1.20.0. Encontrados Android Build Support, SDK API 34/36, Build Tools 36.0.0, NDK r27c y OpenJDK 17.0.18. El perfil Meta Quest reúne MainMenu, Billiards_Editable y Golf_Advanced con sus GUID. Está configurado para APK Development, IL2CPP, ARM64, Vulkan, min 29, objetivo 34 y paquete `com.sphereshotvr.questtest`.
+- **REVISIÓN ESTÁTICA.** El nivel Low usa Performance URP Config con Android Preset y Adaptive Probe Volumes. En Android se deshabilitaron las funciones Google Android XR Support y Android XR Display Utilities para que su hook de manifiesto no intervenga en Quest. Se conservaron OpenXR Meta Quest Support y Touch, Touch Plus y Touch Pro. El simulador se inyecta solo en Editor. Para ajustar después de la prueba, los paneles exponen sus dos distancias y Vistas expone la sensibilidad de potencia XR con sus valores previos por defecto.
+- **COMPILACIÓN AISLADA.** Compilaron runtime, Editor y runtime con símbolos Android y Development Build usando las referencias de Unity registradas por Bee. Esta comprobación no ejecuta IL2CPP ni Gradle.
+- **INTENTO DE BUILD.** Se ejecutó Unity batch en una copia aislada con el perfil Meta Quest. Unity informó que la conexión del cliente de licencias fue rechazada y agotó repetidamente el tiempo de espera. Se cerró ese proceso después de los reintentos. El intento no llegó a generar la APK. Registro local `Builds/Quest_Test/Unity_Quest_Test_01_batch.log`. El ADB del SDK también devolvió un permiso denegado al iniciar en la sesión automatizada.
+- **PENDIENTE EN EDITOR Y QUEST.** Generar la APK en el Editor interactivo, instalarla, confirmar controles y menús, comprobar iluminación y medir rendimiento. Pasos en [QUEST_FIRST_TEST_CHECKLIST.md](QUEST_FIRST_TEST_CHECKLIST.md) y plantilla en [QUEST_TEST_RESULTS.md](QUEST_TEST_RESULTS.md).
+
+### 2026-12-09 — Navegación y orientación del menú en Quest 3
+
+- **REPORTADO EN VISOR.** El usuario compiló e instaló la APK y pudo abrir el menú. Al pulsar Billar o Mini Golf aparecía el aviso de escena no disponible. El menú heredaba la inclinación inicial de la cabeza.
+- **REVISIÓN DEL APK.** Se verificó dentro del contenedor de datos de la APK instalada que la lista incluye MainMenu, Billiards_Editable y Golf_Advanced. El fallo estaba en la comprobación del Player con la ruta sin extensión. La navegación ahora encuentra la ruta real dentro de la lista empaquetada y carga por índice.
+- **COMPILACIÓN AISLADA.** Pasaron runtime, Editor y Player Android con las referencias correspondientes generadas por Unity. El menú XR guarda una pose fija de la escena y aplica la misma pose al abrir Ajustes y volver al menú.
+- **PENDIENTE EN QUEST.** Compilar otra APK, entrar en cada juego, volver al menú y probar un arranque con la cabeza inclinada.
+
+### 2026-12-09 — Gatillo de disparo y anclaje a la bola en Quest 3
+
+- **REPORTADO EN VISOR.** El usuario confirmó que el menú abre ambos modos y queda vertical. El gatillo derecho selecciona botones y el mando izquierdo abre Pausa. Reportó que el gesto de disparo no respondía y que podía salir físicamente de la vista de bola.
+- **REVISIÓN ESTÁTICA.** El gesto ahora comparte el lector de UI Press del interactor derecho cuando está presente, usa el seguimiento de OpenXR como respaldo y reserva el gatillo para los botones interactivos cuando el gesto empieza sobre ellos. Si el gesto comienza fuera de los botones, la decoración del panel no lo interrumpe. La traslación de compensación del XR Origin se excluye del cálculo de potencia.
+- **REVISIÓN ESTÁTICA.** Durante Apuntado y Seguir bola se compensa la posición del visor moviendo el XR Origin, con orientación de la cabeza rastreada. Planificación y Espectador fijo conservan sus anclas y el movimiento natural del visor. Se preservan los fundidos y el flujo de tiro existente.
+- **COMPILACIÓN AISLADA.** Pasaron runtime, Editor y Player Android de desarrollo con las referencias del proyecto. Los builds de desarrollo registran el estado del gatillo, seguimiento, bloqueo de UI y recorrido al soltar con la etiqueta SphereShot XR.
+- **PENDIENTE EN QUEST.** Probar una APK nueva en ambos juegos. Verificar uno o más tiros válidos, clic en Pausa sin disparo, desplazamiento de cabeza en Apuntado y Seguir bola y seguimiento libre en las vistas de observación.
+
+### 2026-12-09 — Flecha de apuntado en la APK
+
+- **REPORTADO EN VISOR.** El usuario informó que la última corrección parecía funcionar. Continuó la prueba con dificultad para apuntar por falta de la flecha.
+- **REVISIÓN ESTÁTICA.** La flecha anterior usaba OnGUI dentro de UNITY_EDITOR. La nueva guía XR usa un LineRenderer y un shader URP con soporte estereoscópico en Resources. Se muestra en Apuntado a 6 cm por debajo de la vista, usa la dirección de tiro y cambia su longitud con la potencia. El depurador con ratón conserva su flecha.
+- **COMPILACIÓN AISLADA.** Pasaron runtime, Editor y Player Android de C#. Queda pendiente confirmar en Quest la compilación del shader, su visibilidad con ambos ojos, su altura y que se oculte al disparar, pausar o cambiar de vista.
+
 ## Cómo añadir una nueva prueba
 
 ```text

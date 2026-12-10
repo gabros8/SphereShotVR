@@ -12,6 +12,19 @@ namespace SphereShotVR
         [SerializeField] private float recoveryDepth = -1.2f;
         [SerializeField] private GolfAdvancedCourse advancedCourse;
 
+#if UNITY_EDITOR
+        public bool TryPrepareBakedCup(bool createMesh, out MeshFilter filter, out MeshRenderer marker,
+            out string key, out Mesh mesh) =>
+            IsAdvanced
+                ? advancedCourse.TryPrepareBakedCup(goalArea, createMesh, out filter, out marker, out key, out mesh)
+                : GolfCup.TryPrepareBakedVisual(goalArea, null, null, null, createMesh,
+                    out filter, out marker, out key, out mesh);
+
+        public static bool IsBakedCupVisual(Mesh visual, string key = null) => GolfCup.IsBakedVisual(visual, key);
+
+        public static Color BakedCupInteriorColor => GolfCup.InteriorColor;
+#endif
+
         internal Vector3 GoalFeedbackPosition => cup != null ? cup.Position : goalArea.transform.position;
 
         private GolfCup cup;

@@ -13,7 +13,7 @@ namespace SphereShotVR.Editor
         public IEnumerator ExistingSceneLoadsAPlayableRack()
         {
             yield return new EnterPlayMode();
-            EditorSceneManager.LoadSceneInPlayMode(GameSceneNavigation.Billiards, new LoadSceneParameters(LoadSceneMode.Single));
+            EditorSceneManager.LoadSceneInPlayMode(GameSceneNavigation.BilliardsPrototype, new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             var rules = Object.FindAnyObjectByType<BilliardsRules>();
             Assert.That(rules, Is.Not.Null);

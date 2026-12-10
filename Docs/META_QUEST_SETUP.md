@@ -2,6 +2,8 @@
 
 **Versión 1.1 — 19 de noviembre de 2026.** Documento de configuración para usuario y Codex CLI. **La instalación real en Quest NO bloquea el trabajo actual:** primero seguir `Docs/DESKTOP_TESTING.md` y probar en Unity Editor sin casco. La compilación APK y ergonomía se validan cuando llegue el visor. **Plataforma de entrega: Meta Quest standalone (APK Android), NO PCVR**. Modelo Quest exacto por confirmar: no introducir características exclusivas de Quest 3/3S ni presuponer frecuencia de refresco. **No declara nada ya instalado o probado**: todos los pasos requieren validación local.
 
+**Primera prueba en visor, diciembre de 2026.** Sigue [QUEST_FIRST_TEST_CHECKLIST.md](QUEST_FIRST_TEST_CHECKLIST.md) para compilar e instalar con el perfil actual. El APK de desarrollo usa API objetivo 34 y el identificador `com.sphereshotvr.questtest`. Los valores que aparecen más abajo describen la referencia de arranque del proyecto.
+
 ## A. Stack técnico y control de versiones
 
 - Editor: **Unity 6.6**; leer la versión exacta (`6000.6.x`) de `ProjectSettings/ProjectVersion.txt`.

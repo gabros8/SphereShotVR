@@ -36,7 +36,8 @@ namespace SphereShotVR
             turns = GetComponent<TurnCoordinator>();
             rules = GetComponent<TurnRules>();
             string path = gameObject.scene.path;
-            allowMenuReturn = path == GameSceneNavigation.Billiards || path == GameSceneNavigation.Golf;
+            allowMenuReturn = path == GameSceneNavigation.Billiards ||
+                path == GameSceneNavigation.BilliardsPrototype || path == GameSceneNavigation.Golf;
         }
 
         private void Start() => GameSceneNavigation.SetSimulatorActive(xrInput != null);
@@ -72,8 +73,8 @@ namespace SphereShotVR
                 return;
 
             float shownPower = xrInput != null ? xrInput.AimPower : power;
-            if (turns.CanAim && shownPower > 0f && previewCamera != null && Event.current.type == EventType.Repaint)
-                DrawAimIndicator(xrInput != null ? xrInput.AimDirection : AimDirection, shownPower);
+            if (xrInput == null && turns.CanAim && shownPower > 0f && previewCamera != null && Event.current.type == EventType.Repaint)
+                DrawAimIndicator(AimDirection, shownPower);
 
             panelTitleStyle ??= new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, wordWrap = true };
             panelTextStyle ??= new GUIStyle(GUI.skin.label) { wordWrap = true };

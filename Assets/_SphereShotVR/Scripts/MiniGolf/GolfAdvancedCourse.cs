@@ -82,6 +82,13 @@ namespace SphereShotVR
         internal GolfCup InstallCup(BoxCollider goal) =>
             GolfCup.Install(goal, cupPlatform, cupPlatformArt, cupMarker, cupArtRoot);
 
+#if UNITY_EDITOR
+        internal bool TryPrepareBakedCup(BoxCollider goal, bool createMesh, out MeshFilter filter,
+            out MeshRenderer marker, out string key, out Mesh mesh) =>
+            GolfCup.TryPrepareBakedVisual(goal, cupPlatform, cupPlatformArt, cupMarker, createMesh,
+                out filter, out marker, out key, out mesh);
+#endif
+
         internal void ResetCourse(Transform start)
         {
             checkpoint = new CheckpointState { Position = start.position, Rotation = start.rotation };

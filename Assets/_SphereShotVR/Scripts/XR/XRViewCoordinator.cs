@@ -20,6 +20,8 @@ namespace SphereShotVR
         [SerializeField] private SpectatorMode spectatorMode = SpectatorMode.StaticSpectator;
         [SerializeField] private bool usePlanningForSpectator = false;
         [SerializeField] private float eyeClearance = 0.02f;
+        [SerializeField, Min(0f)] private float aimGuideDrop = 0.06f;
+        [SerializeField, Min(0.1f)] private float xrPullbackSensitivity = 1f;
 
         private Coroutine transition;
         private bool following;
@@ -38,8 +40,10 @@ namespace SphereShotVR
         public bool BallViewActive { get; private set; }
         public Transform Head => viewCamera.transform;
         internal Camera ViewCamera => viewCamera;
+        internal float AimGuideDrop => aimGuideDrop;
         internal void SetSpectatorMode(SpectatorMode mode) => spectatorMode = mode;
         public float BallRadius => ballCollider != null ? ballCollider.bounds.extents.y : 0.25f;
+        private Vector3 BallEyePosition => ball.position + Vector3.up * (BallRadius + eyeClearance);
 
         private void Awake()
         {
@@ -75,7 +79,7 @@ namespace SphereShotVR
             trackedHead = true;
             ConfigureTrackedView();
             input = turns.gameObject.AddComponent<XRShotInput>();
-            input.ConfigureRig(viewRoot, controller);
+            input.ConfigureRig(viewRoot, controller, xrPullbackSensitivity);
 #if UNITY_EDITOR
             gameObject.AddComponent<XRSimulatedControllerPlacement>();
             turns.GetComponent<DesktopShotInput>()?.UseXrInput(input, camera);
@@ -166,19 +170,30 @@ namespace SphereShotVR
                 fade.alpha = 0f;
         }
 
+        private void OnEnable() => Application.onBeforeRender += AnchorTrackedBallView;
+
         private void OnDisable()
         {
+            Application.onBeforeRender -= AnchorTrackedBallView;
             CancelTransition(clearFade: true);
             BallViewActive = false;
         }
 
         private void LateUpdate()
         {
-            if (!following)
+            if (trackedHead)
+                AnchorTrackedBallView();
+            else if (following)
+                viewRoot.position = ball.position + followRootOffset;
+        }
+
+        private void AnchorTrackedBallView()
+        {
+            if (!trackedHead || !BallViewActive)
                 return;
 
-            // The ball transform is already interpolated by its Rigidbody.
-            viewRoot.position = ball.position + followRootOffset;
+            // Keep the eye at the interpolated ball pose without writing to the tracked camera.
+            viewRoot.position += BallEyePosition - viewCamera.transform.position;
         }
 
         private void Begin(Vector3 eyePosition, float yaw, float desktopPitch, bool follow, bool ballView = false,
@@ -201,7 +216,7 @@ namespace SphereShotVR
                 if (!trackedHead)
                     viewCamera.transform.localRotation = Quaternion.AngleAxis(desktopPitch, Vector3.right);
                 if (ballView)
-                    eyePosition = ball.position + Vector3.up * (BallRadius + eyeClearance);
+                    eyePosition = BallEyePosition;
 
                 viewRoot.position += eyePosition - viewCamera.transform.position;
                 BallViewActive = ballView;

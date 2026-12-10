@@ -52,6 +52,9 @@ namespace SphereShotVR
                 activeSource.ShotRequested += OnShotRequested;
             }
 
+            if (views != null && inputSource is XRShotInput shotInput)
+                XrAimGuide.Mount(this, shotInput);
+
             if (rules != null && views != null)
             {
                 if (SpatialUiSettings.SessionMode.HasValue)

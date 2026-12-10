@@ -2826,10 +2826,46 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: -8391222552659086748, guid: 613441d35ddc82944879386ac800805a, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8380157826906577798, guid: 613441d35ddc82944879386ac800805a, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -6733177361254619370, guid: 613441d35ddc82944879386ac800805a, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -6096242342648397693, guid: 613441d35ddc82944879386ac800805a, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: fbb4dc67b2c2eac448648b12ed1f8ef7, type: 2}
     - target: {fileID: 919132149155446097, guid: 613441d35ddc82944879386ac800805a, type: 3}
       propertyPath: m_Name
       value: MesaBillar
       objectReference: {fileID: 0}
+    - target: {fileID: 4109396432888090641, guid: 613441d35ddc82944879386ac800805a, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: f0dcf99345ad44d4f8dc4f1fcf2bf3a7, type: 2}
+    - target: {fileID: 4812060306701268125, guid: 613441d35ddc82944879386ac800805a, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 1aac580fd96187a469640c1502327fc9, type: 2}
+    - target: {fileID: 8513859187771203891, guid: 613441d35ddc82944879386ac800805a, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8700725330082129686, guid: 613441d35ddc82944879386ac800805a, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 9203870080014859515, guid: 613441d35ddc82944879386ac800805a, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 5c3d151c326308f46965eb2c3eb7f178, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

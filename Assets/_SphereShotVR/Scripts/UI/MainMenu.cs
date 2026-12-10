@@ -6,6 +6,7 @@ namespace SphereShotVR
     public sealed class MainMenu : MonoBehaviour
     {
         [SerializeField] private GameObject xrRig = null;
+        [SerializeField, Min(0f)] private float menuHeight = 1.36f;
 
         private SpatialPanel panel;
 
@@ -40,6 +41,9 @@ namespace SphereShotVR
 #endif
             yield return null;
             panel = SpatialPanel.Mount(camera, "Neutral");
+            if (camera != desktop)
+                panel.SetFixedPlacement(transform, menuHeight);
+
             ShowMenu();
         }
 

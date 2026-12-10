@@ -1,7 +1,11 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using UnityEngine.XR.Interaction.Toolkit.Inputs.Readers;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.UI;
+using XR = UnityEngine.XR;
 #if UNITY_EDITOR
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Simulation;
 #endif
@@ -25,7 +29,9 @@ namespace SphereShotVR
         private Vector3 forward;
         private Vector3 startControllerForward;
         private bool triggerHeld;
+        private float pullbackSensitivity = 1f;
         private IUIInteractor[] uiInteractors = Array.Empty<IUIInteractor>();
+        private XRInputButtonReader uiTrigger;
 
         public event Action<ShotCommand> ShotRequested;
         internal event Action AimRecenterRequested;
@@ -33,30 +39,69 @@ namespace SphereShotVR
         public bool HasTrackedInput { get; private set; }
         public float AimYaw { get; private set; }
         public float AimPower { get; private set; }
-        public Vector3 AimDirection => ShotGestureInterpreter.DirectionAtYaw(forward, AimYaw);
+        public Vector3 AimDirection => gesturing ? ShotGestureInterpreter.DirectionAtYaw(forward, AimYaw) : ReadAimHeading();
 
-        internal void ConfigureRig(Transform origin, Transform controller)
+        internal void ConfigureRig(Transform origin, Transform controller, float sensitivity)
         {
             viewRoot = origin;
             rightController = controller;
-            uiInteractors = controller.GetComponentsInChildren<IUIInteractor>(true);
+            pullbackSensitivity = Mathf.Max(0.1f, sensitivity);
+            BindControllerUi();
         }
 
         private void Awake()
         {
             turns = GetComponent<TurnCoordinator>();
             if (rightController != null)
-                uiInteractors = rightController.GetComponentsInChildren<IUIInteractor>(true);
+                BindControllerUi();
         }
 
-        private bool IsPointingAtUi()
+        private void BindControllerUi()
+        {
+            uiInteractors = rightController.GetComponentsInChildren<IUIInteractor>(true);
+            uiTrigger = null;
+            foreach (IUIInteractor interactor in uiInteractors)
+            {
+                uiTrigger = interactor switch
+                {
+                    NearFarInteractor { enableUIInteraction: true } nearFar => nearFar.uiPressInput,
+                    XRRayInteractor { enableUIInteraction: true } ray => ray.uiPressInput,
+                    _ => null
+                };
+                if (uiTrigger != null)
+                    break;
+            }
+        }
+
+        private bool IsPointingAtButton()
         {
             foreach (var interactor in uiInteractors)
-                if (interactor is Behaviour behaviour && behaviour.isActiveAndEnabled &&
-                    interactor.TryGetUIModel(out var model) && model.currentRaycast.isValid &&
-                    model.currentRaycast.gameObject.GetComponentInParent<SpatialPanel>() != null)
+            {
+                if (interactor is not Behaviour behaviour || !behaviour.isActiveAndEnabled ||
+                    !interactor.TryGetUIModel(out var model) || !model.currentRaycast.isValid)
+                    continue;
+
+                GameObject hit = model.currentRaycast.gameObject;
+                Button button = hit != null ? hit.GetComponentInParent<Button>() : null;
+                if (button != null && button.isActiveAndEnabled && button.IsInteractable() &&
+                    button.GetComponentInParent<SpatialPanel>() != null)
                     return true;
+            }
             return false;
+        }
+
+        private static bool IsTracked(InputAction action, XR.XRNode node)
+        {
+            if (action.IsPressed())
+                return true;
+
+            XR.InputDevice device = XR.InputDevices.GetDeviceAtXRNode(node);
+            if (device.TryGetFeatureValue(XR.CommonUsages.isTracked, out bool tracked))
+                return tracked;
+
+            const XR.InputTrackingState pose = XR.InputTrackingState.Position | XR.InputTrackingState.Rotation;
+            return device.TryGetFeatureValue(XR.CommonUsages.trackingState, out XR.InputTrackingState state) &&
+                (state & pose) == pose;
         }
 
         private void OnEnable()
@@ -86,8 +131,11 @@ namespace SphereShotVR
 
         private void LateUpdate()
         {
-            bool pressed = trigger.IsPressed();
-            bool tracked = headTracked.ReadValue<float>() > 0.5f && handTracked.ReadValue<float>() > 0.5f;
+            if (rightController == null || viewRoot == null)
+                return;
+
+            bool pressed = uiTrigger?.ReadIsPerformed() ?? trigger.IsPressed();
+            bool tracked = IsTracked(headTracked, XR.XRNode.Head) && IsTracked(handTracked, XR.XRNode.RightHand);
             bool controllerSelected = true;
             bool poseResetRequested = false;
             Vector3 controllerPosition = rightController.position;
@@ -118,6 +166,13 @@ namespace SphereShotVR
             bool justPressed = pressed && !triggerHeld;
             bool justReleased = !pressed && triggerHeld;
             triggerHeld = pressed;
+            bool buttonTarget = justPressed && IsPointingAtButton();
+
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+            if (justPressed)
+                Debug.Log($"[SphereShot XR] Gatillo: fase={turns.State}, puedeApuntar={turns.CanAim}, " +
+                    $"seguimiento={tracked}, foco={Application.isFocused}, botonUI={buttonTarget}, lectorUI={uiTrigger != null}.", this);
+#endif
 
             if (!Application.isFocused || !tracked || poseResetRequested)
             {
@@ -130,21 +185,18 @@ namespace SphereShotVR
             if (primary.WasPressedThisFrame())
                 turns.SkipPlanning();
 
-            if (!turns.CanAim || turns.BlocksUiShot || !controllerSelected || secondary.WasPressedThisFrame() || IsPointingAtUi())
+            if (!turns.CanAim || turns.BlocksUiShot || !controllerSelected || secondary.WasPressedThisFrame() || buttonTarget)
             {
                 ClearGesture();
                 return;
             }
 
-
+            // The rig can move to compensate head translation during aiming.
+            controllerPosition -= viewRoot.position;
             if (justPressed)
             {
                 startPosition = controllerPosition;
-                var head = turns.Views != null ? turns.Views.Head : viewRoot;
-                var heading = Vector3.ProjectOnPlane(head.forward, Vector3.up);
-                if (heading.sqrMagnitude < 0.0001f)
-                    heading = Vector3.Cross(head.right, Vector3.up);
-                forward = heading.sqrMagnitude >= 0.0001f ? heading.normalized : viewRoot.forward;
+                forward = ReadAimHeading();
                 startControllerForward = controllerForward;
                 gesturing = true;
                 AimRecenterRequested?.Invoke();
@@ -154,17 +206,31 @@ namespace SphereShotVR
                 return;
 
             Vector3 displacement = controllerPosition - startPosition;
-            float pullback = -Vector3.Dot(displacement, forward);
+            float pullback = -Vector3.Dot(displacement, forward) * pullbackSensitivity;
             if (ShotGestureInterpreter.TryGetYaw(startControllerForward, controllerForward, out float yaw))
                 AimYaw = yaw;
             AimPower = ShotGestureInterpreter.CalculatePower(pullback);
 
             if (justReleased)
             {
-                if (ShotGestureInterpreter.TryCreateShot(forward, AimYaw, pullback, out ShotCommand command))
+                bool hasShot = ShotGestureInterpreter.TryCreateShot(forward, AimYaw, pullback, out ShotCommand command);
+#if DEVELOPMENT_BUILD && !UNITY_EDITOR
+                Debug.Log($"[SphereShot XR] Soltó gatillo: recorrido={pullback:F2} m, potencia={AimPower:P0}, tiro={hasShot}.", this);
+#endif
+                if (hasShot)
                     ShotRequested?.Invoke(command);
                 ClearGesture();
             }
+        }
+
+        private Vector3 ReadAimHeading()
+        {
+            Transform head = turns.Views != null ? turns.Views.Head : viewRoot;
+            Vector3 heading = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            if (heading.sqrMagnitude < 0.0001f)
+                heading = Vector3.Cross(head.right, Vector3.up);
+
+            return heading.sqrMagnitude >= 0.0001f ? heading.normalized : viewRoot.forward;
         }
 
         private void ClearGesture()
